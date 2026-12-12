@@ -52,6 +52,27 @@ export function baseName(name) {
   return name.replace(/\.[^.]+$/, '') || 'file';
 }
 
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decodeEnt = (s) =>
+  s.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e) =>
+    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()]);
+
+/**
+ * Extract paragraphs from word/document.xml as [tag, text] blocks.
+ * Only headings/numbered lists/paragraphs survive — enough for a readable export.
+ */
+export function ooxmlBlocks(xml) {
+  const blocks = [];
+  for (const m of xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)) {
+    const p = m[0];
+    const text = decodeEnt([...p.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map((t) => t[1]).join('')).trim();
+    if (!text) continue;
+    const h = /^Heading(\d)/.exec(/<w:pStyle w:val="([^"]+)"/.exec(p)?.[1] || '');
+    blocks.push(h ? [`h${Math.min(+h[1], 3)}`, text] : [/<w:numPr>/.test(p) ? 'li' : 'p', text]);
+  }
+  return blocks;
+}
+
 /**
  * Wrap a JPEG (DCTDecode) in a single-page PDF sized to the image's points.
  * Avoids shipping a PDF library for the one direction we need.

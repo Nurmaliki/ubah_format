@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { encodeWav, pickVideoMime, jpegToPdf, baseName, formatBytes } from './lib.mjs';
+import { encodeWav, pickVideoMime, jpegToPdf, baseName, formatBytes, ooxmlBlocks } from './lib.mjs';
 
 // baseName / formatBytes
 assert.equal(baseName('photo.final.jpg'), 'photo.final');
@@ -27,5 +27,18 @@ const pdf = await jpegToPdf(jpeg, 10, 20).text();
 assert.ok(pdf.startsWith('%PDF-1.4'));
 assert.ok(pdf.includes('/DCTDecode/Length 4'));
 assert.ok(pdf.trimEnd().endsWith('%%EOF'));
+
+// DOCX paragraph extraction: headings, lists, entities, empty paragraphs dropped
+const xml = `<w:body>
+<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Judul &amp; Sub</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">Baris </w:t></w:r><w:r><w:t>pertama</w:t></w:r></w:p>
+<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr><w:r><w:t>Poin</w:t></w:r></w:p>
+<w:p><w:r><w:t> </w:t></w:r></w:p>
+</w:body>`;
+assert.deepEqual(ooxmlBlocks(xml), [
+  ['h1', 'Judul & Sub'],
+  ['p', 'Baris pertama'],
+  ['li', 'Poin'],
+]);
 
 console.log('lib.mjs self-check passed');

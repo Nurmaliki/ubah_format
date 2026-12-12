@@ -1,4 +1,4 @@
-import { formatBytes, encodeWav, pickVideoMime, baseName, jpegToPdf } from './lib.mjs';
+import { formatBytes, encodeWav, pickVideoMime, baseName, jpegToPdf, ooxmlBlocks } from './lib.mjs';
 
 const $ = (id) => document.getElementById(id);
 const drop = $('drop'), input = $('file'), panel = $('panel');
@@ -11,9 +11,10 @@ const TARGETS = {
   audio: ['wav'],
   video: ['webm', 'mp4'],
   pdf: ['png'],
+  doc: ['txt', 'html'],
 };
 
-const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', wav: 'audio/wav', webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf' };
+const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', wav: 'audio/wav', webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', txt: 'text/plain;charset=utf-8', html: 'text/html;charset=utf-8' };
 
 function kindOf(file) {
   const t = file.type;
@@ -21,6 +22,7 @@ function kindOf(file) {
   if (t.startsWith('audio/')) return 'audio';
   if (t.startsWith('video/')) return 'video';
   if (t === 'application/pdf') return 'pdf';
+  if (/wordprocessingml/.test(t) || /\.docx$/i.test(file.name)) return 'doc';
   return null;
 }
 
@@ -53,7 +55,7 @@ async function run(file, kind, fmt) {
   result.innerHTML = '';
   setStatus('Memproses…');
   try {
-    const job = { image: convertImage, audio: convertAudio, video: convertVideo, pdf: convertPdf }[kind];
+    const job = { image: convertImage, audio: convertAudio, video: convertVideo, pdf: convertPdf, doc: convertDoc }[kind];
     const out = await job(file, fmt);
     showResult(out.name, out.blob, out.previews);
     setStatus(`Selesai — ${formatBytes(out.blob.size)}`);
@@ -177,6 +179,27 @@ async function convertPdf(file) {
   // Single page → direct download; multiple pages → preview grid.
   if (pngs.length === 1) return { name: `${base}.png`, blob: pngs[0] };
   return { name: `${base}-pages`, blob: pngs[0], previews: pngs };
+}
+
+// ---------- DOCX → TXT / HTML ----------
+async function convertDoc(file, fmt) {
+  // fflate is fetched on demand so first paint stays small.
+  const { unzipSync, strFromU8 } = await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js');
+  const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  if (!files['word/document.xml']) throw new Error('Bukan file DOCX yang valid');
+  const blocks = ooxmlBlocks(strFromU8(files['word/document.xml']));
+  if (!blocks.length) throw new Error('Dokumen tidak berisi teks');
+  const base = baseName(file.name);
+
+  if (fmt === 'txt') {
+    const txt = blocks.map(([, t]) => t).join('\n\n') + '\n';
+    return { name: `${base}.txt`, blob: new Blob([txt], { type: MIME.txt }) };
+  }
+
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const body = blocks.map(([tag, t]) => `<${tag}>${esc(t)}</${tag}>`).join('\n');
+  const html = `<!doctype html>\n<html lang="id">\n<meta charset="utf-8">\n<title>${esc(base)}</title>\n<h1>${esc(base)}</h1>\n${body}\n`;
+  return { name: `${base}.html`, blob: new Blob([html], { type: MIME.html }) };
 }
 
 // ---------- wiring ----------

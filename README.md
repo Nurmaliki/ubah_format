@@ -6,6 +6,7 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **Audio**: MP3 / WAV / OGG / M4A → WAV
 - **Video**: → WebM / MP4 (MediaRecorder)
 - **PDF**: → PNG per halaman (pdf.js via CDN)
+- **Word (.docx)**: → TXT / HTML (teks, heading, daftar; gambar tidak ikut)
 
 ## Deploy ke Vercel
 
