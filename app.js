@@ -16,6 +16,14 @@ const TARGETS = {
 
 const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', wav: 'audio/wav', webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', txt: 'text/plain;charset=utf-8', html: 'text/html;charset=utf-8' };
 
+// Extension fallback matters: some OS/browsers report an empty file.type.
+const EXT = {
+  png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', gif: 'image', bmp: 'image', avif: 'image',
+  wav: 'audio', mp3: 'audio', ogg: 'audio', m4a: 'audio', aac: 'audio', flac: 'audio',
+  mp4: 'video', webm: 'video', mov: 'video', mkv: 'video', ogv: 'video',
+  pdf: 'pdf', docx: 'doc',
+};
+
 function kindOf(file) {
   const t = file.type;
   if (t.startsWith('image/')) return 'image';
@@ -23,7 +31,7 @@ function kindOf(file) {
   if (t.startsWith('video/')) return 'video';
   if (t === 'application/pdf') return 'pdf';
   if (/wordprocessingml/.test(t) || /\.docx$/i.test(file.name)) return 'doc';
-  return null;
+  return EXT[file.name.split('.').pop()?.toLowerCase()] ?? null;
 }
 
 function setStatus(msg, isErr = false) {
