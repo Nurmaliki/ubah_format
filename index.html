@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ubah Format File — Gratis, di Browser</title>
-<meta name="description" content="Konversi gambar, audio, video, dan PDF langsung di browser. File tidak diunggah ke server.">
+<meta name="description" content="Gabung, pisah, kompres, putar, watermark PDF. Konversi gambar, audio, video, Word. Semua di browser — file tidak diunggah.">
 <style>
   :root {
     --bg: #0b0e14;
@@ -19,29 +19,37 @@
   body {
     margin: 0;
     min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
+    padding: 40px 24px;
     background: radial-gradient(1000px 500px at 50% -10%, #16223a 0%, var(--bg) 60%);
     color: var(--text);
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  main { width: 100%; max-width: 640px; }
+  main { width: 100%; max-width: 880px; margin: 0 auto; }
   h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.02em; }
   .sub { margin: 0 0 24px; color: var(--muted); font-size: 0.95rem; }
-  .card {
-    background: var(--card);
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 24px 0 10px; font-weight: 600; }
+  .tools { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .tool {
+    font: inherit;
+    text-align: left;
+    border-radius: 12px;
     border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 20px;
+    background: var(--card);
+    color: var(--text);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
   }
+  .tool:hover { border-color: var(--accent); }
+  .tool.active { border-color: var(--accent); background: rgba(91,140,255,.12); }
+  .tool small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 16px; }
   #drop {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 40px 20px;
+    padding: 34px 20px;
     border: 2px dashed var(--line);
     border-radius: 12px;
     cursor: pointer;
@@ -56,7 +64,7 @@
   .row + .row { margin-top: 14px; }
   #fname { font-weight: 600; word-break: break-all; }
   .muted { color: var(--muted); font-size: .9rem; }
-  select, button {
+  select, input:not([type=file]), button {
     font: inherit;
     border-radius: 10px;
     border: 1px solid var(--line);
@@ -64,11 +72,12 @@
     color: var(--text);
     padding: 10px 14px;
   }
+  input:not([type=file]) { min-width: 0; flex: 1; }
   button { cursor: pointer; border-color: transparent; background: var(--accent); color: #06101f; font-weight: 600; }
   button:hover { filter: brightness(1.1); }
   button:disabled { opacity: .5; cursor: wait; }
   #result { margin-top: 16px; }
-  #result a {
+  #result > a {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -80,26 +89,29 @@
     text-decoration: none;
     font-weight: 600;
   }
-  #result a:hover { background: rgba(124,255,196,.16); }
+  #result > a:hover { background: rgba(124,255,196,.16); }
   .preview { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-top: 16px; }
   .preview figure { margin: 0; }
   .preview img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
   .preview figcaption { font-size: .8rem; color: var(--muted); margin: 6px 0; }
   .preview a { font-size: .85rem; color: var(--accent); }
   .err { color: #ff8b8b; }
-  footer { margin-top: 16px; text-align: center; color: var(--muted); font-size: .8rem; }
+  footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: .8rem; }
 </style>
 </head>
 <body>
 <main>
   <h1>Ubah Format File</h1>
-  <p class="sub">Gambar · Audio · Video · PDF · Word. Semua diproses di browser — file tidak diunggah ke server.</p>
+  <p class="sub">PDF · Gambar · Audio · Video · Word. Semua diproses di browser — file tidak diunggah ke server.</p>
+
+  <h2>Alat PDF</h2>
+  <div class="tools" id="tools"></div>
 
   <div class="card">
     <label id="drop" for="file">
       <input id="file" type="file" hidden>
-      <strong>Pilih file</strong>
-      <span>atau tarik &amp; lepas ke sini</span>
+      <strong id="dropTitle">Pilih file</strong>
+      <span id="dropHint">atau tarik &amp; lepas ke sini</span>
     </label>
 
     <section id="panel" hidden>
@@ -107,10 +119,9 @@
         <span id="fname"></span>
         <span id="fsize" class="muted"></span>
       </div>
+      <div class="row" id="opts"></div>
       <div class="row">
-        <label for="target" class="muted">Ke format</label>
-        <select id="target"></select>
-        <button id="go">Konversi</button>
+        <button id="go">Jalankan</button>
       </div>
       <p id="status" class="muted" role="status"></p>
       <div id="result"></div>

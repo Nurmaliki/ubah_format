@@ -7,6 +7,8 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **Video**: → WebM / MP4 (MediaRecorder)
 - **PDF**: → PNG per halaman (pdf.js via CDN)
 - **Word (.docx)**: → TXT / HTML (teks, heading, daftar; gambar tidak ikut)
+- **Alat PDF** (pdf-lib via CDN): gabung, pisah per halaman, ambil halaman, hapus halaman,
+  putar 90/180/270°, nomor halaman, watermark teks, kompres, PDF → JPG, JPG/PNG → PDF
 
 ## Deploy ke Vercel
 

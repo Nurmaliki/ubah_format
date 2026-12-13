@@ -52,6 +52,20 @@ export function baseName(name) {
   return name.replace(/\.[^.]+$/, '') || 'file';
 }
 
+/** Parse "1-3,5" into 0-based page indexes, clamped to `total`. */
+export function parsePages(spec, total) {
+  const out = new Set();
+  for (const part of String(spec).split(',')) {
+    const m = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(part);
+    if (!m) continue;
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    for (let p = Math.min(a, b); p <= Math.max(a, b); p++) {
+      if (p >= 1 && p <= total) out.add(p - 1);
+    }
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const decodeEnt = (s) =>
   s.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e) =>

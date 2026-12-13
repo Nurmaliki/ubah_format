@@ -1,16 +1,17 @@
-import { formatBytes, encodeWav, pickVideoMime, baseName, jpegToPdf, ooxmlBlocks } from './lib.mjs';
+import { formatBytes, encodeWav, pickVideoMime, baseName, jpegToPdf, ooxmlBlocks, parsePages } from './lib.mjs';
 
 const $ = (id) => document.getElementById(id);
 const drop = $('drop'), input = $('file'), panel = $('panel');
-const fname = $('fname'), fsize = $('fsize'), target = $('target');
+const dropTitle = $('dropTitle'), dropHint = $('dropHint');
+const fname = $('fname'), fsize = $('fsize'), opts = $('opts');
 const go = $('go'), status = $('status'), result = $('result');
 
-/** Targets offered per detected kind. */
+/** Convert targets per detected kind. */
 const TARGETS = {
   image: ['png', 'jpeg', 'webp', 'pdf'],
   audio: ['wav'],
   video: ['webm', 'mp4'],
-  pdf: ['png'],
+  pdf: ['png', 'jpeg'],
   doc: ['txt', 'html'],
 };
 
@@ -24,13 +25,38 @@ const EXT = {
   pdf: 'pdf', docx: 'doc',
 };
 
+const PDF_T = '.pdf,application/pdf';
+const IMG_T = 'image/*';
+
+/** tool id → UI contract. `convert` auto-detects the file kind. */
+const TOOLS = [
+  { id: 'convert', label: 'Konversi file', hint: 'gambar · audio · video · word', accept: '', multi: false },
+  { id: 'merge', label: 'Gabung PDF', hint: '2+ PDF jadi 1', accept: PDF_T, multi: true },
+  { id: 'split', label: 'Pisah PDF', hint: 'tiap halaman → file', accept: PDF_T, opts: [] },
+  { id: 'extract', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
+  { id: 'remove', label: 'Hapus halaman', hint: 'range dibuang', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
+  { id: 'rotate', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
+  { id: 'numbers', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
+  { id: 'watermark', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA']] },
+  { id: 'compress', label: 'Kompres PDF', hint: 'perkecil ukuran', accept: PDF_T },
+  { id: 'pdf2jpg', label: 'PDF → JPG', hint: 'per halaman', accept: PDF_T },
+  { id: 'img2pdf', label: 'JPG/PNG → PDF', hint: 'gabung gambar', accept: IMG_T, multi: true },
+  { id: 'img', label: 'Ubah gambar', hint: 'png · jpg · webp', accept: IMG_T, opts: [['fmt', 'select', 'Ke format', TARGETS.image.filter((t) => t !== 'pdf')]] },
+  { id: 'audio', label: 'Ubah audio', hint: '→ WAV', accept: 'audio/*' },
+  { id: 'video', label: 'Ubah video', hint: '→ webm / mp4', accept: 'video/*', opts: [['fmt', 'select', 'Ke format', TARGETS.video]] },
+  { id: 'doc', label: 'Word → teks', hint: 'docx → txt / html', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
+];
+
+let tool = TOOLS[0];
+let picked = [];
+
 function kindOf(file) {
   const t = file.type;
   if (t.startsWith('image/')) return 'image';
   if (t.startsWith('audio/')) return 'audio';
   if (t.startsWith('video/')) return 'video';
   if (t === 'application/pdf') return 'pdf';
-  if (/wordprocessingml/.test(t) || /\.docx$/i.test(file.name)) return 'doc';
+  if (/wordprocessingml/.test(t) || /\.docx$/i.test(t) || /\.docx$/i.test(file.name)) return 'doc';
   return EXT[file.name.split('.').pop()?.toLowerCase()] ?? null;
 }
 
@@ -39,34 +65,111 @@ function setStatus(msg, isErr = false) {
   status.classList.toggle('err', isErr);
 }
 
-async function chooseFile(file) {
-  if (!file) return;
-  const kind = kindOf(file);
-  result.innerHTML = '';
-  panel.hidden = false;
-  fname.textContent = file.name;
-  fsize.textContent = formatBytes(file.size);
-  target.innerHTML = '';
-  if (!kind) {
-    target.disabled = go.disabled = true;
-    setStatus('Tipe file tidak didukung.', true);
-    return;
+// ---------- tool selection ----------
+function buildTools() {
+  const grid = $('tools');
+  for (const t of TOOLS) {
+    const b = document.createElement('button');
+    b.className = 'tool' + (t === tool ? ' active' : '');
+    b.type = 'button';
+    b.innerHTML = `${t.label}<small>${t.hint}</small>`;
+    b.onclick = () => {
+      tool = t;
+      [...grid.children].forEach((c) => c.classList.toggle('active', c === b));
+      resetUI();
+    };
+    grid.append(b);
   }
-  target.disabled = go.disabled = false;
-  for (const t of TARGETS[kind]) target.append(new Option(t.toUpperCase(), t));
-  setStatus('');
-  go.onclick = () => run(file, kind, target.value);
 }
 
-async function run(file, kind, fmt) {
+function resetUI() {
+  picked = [];
+  input.value = '';
+  input.accept = tool.accept;
+  input.multiple = !!tool.multi;
+  dropTitle.textContent = tool.multi ? 'Pilih file (boleh banyak)' : 'Pilih file';
+  dropHint.textContent = tool.accept ? `format: ${tool.accept.replace(/,(?=[a-z]+\/)/g, ' · ')}` : 'atau tarik & lepas ke sini';
+  panel.hidden = true;
+  result.innerHTML = '';
+  setStatus('');
+}
+
+/** Render per-tool option inputs; returns a reader for their values. */
+function renderOpts() {
+  opts.innerHTML = '';
+  const read = {};
+  for (const [key, type, label, extra] of tool.opts || []) {
+    const wrap = document.createElement('label');
+    wrap.className = 'muted';
+    wrap.textContent = label;
+    let el;
+    if (type === 'select') {
+      el = document.createElement('select');
+      for (const v of extra) el.append(new Option(v.toUpperCase(), v));
+    } else {
+      el = document.createElement('input');
+      el.type = 'text';
+      el.placeholder = extra || '';
+    }
+    el.id = `opt-${key}`;
+    wrap.append(el);
+    opts.append(wrap);
+    read[key] = () => el.value;
+  }
+  return read;
+}
+
+// ---------- file selection ----------
+function chooseFiles(list) {
+  picked = [...list];
+  if (!picked.length) return;
+  result.innerHTML = '';
+  panel.hidden = false;
+  fname.textContent = picked.length > 1 ? `${picked.length} file` : picked[0].name;
+  fsize.textContent = formatBytes(picked.reduce((s, f) => s + f.size, 0));
+
+  const read = renderOpts();
+
+  if (tool.id === 'convert') {
+    const kind = kindOf(picked[0]);
+    if (!kind) {
+      go.disabled = true;
+      setStatus('Tipe file tidak didukung.', true);
+      return;
+    }
+    opts.innerHTML = '';
+    const wrap = document.createElement('label');
+    wrap.className = 'muted';
+    wrap.textContent = 'Ke format';
+    const sel = document.createElement('select');
+    sel.id = 'opt-fmt';
+    for (const t of TARGETS[kind]) sel.append(new Option(t.toUpperCase(), t));
+    wrap.append(sel);
+    opts.append(wrap);
+    read.fmt = () => sel.value;
+    go.onclick = () => run(() => convertOne(picked[0], kind, sel.value));
+  } else if (tool.id === 'img2pdf') {
+    go.onclick = () => run(() => imagesToPdf(picked));
+  } else if (tool.id === 'pdf2jpg') {
+    go.onclick = () => run(() => pdfToImages(picked[0]));
+  } else if (tool.id === 'audio') {
+    go.onclick = () => run(() => convertOne(picked[0], 'audio'));
+  } else {
+    go.onclick = () => run(() => pdfTool(tool.id, picked, read));
+  }
+  go.disabled = false;
+  setStatus('');
+}
+
+async function run(task) {
   go.disabled = true;
   result.innerHTML = '';
   setStatus('Memproses…');
   try {
-    const job = { image: convertImage, audio: convertAudio, video: convertVideo, pdf: convertPdf, doc: convertDoc }[kind];
-    const out = await job(file, fmt);
-    showResult(out.name, out.blob, out.previews);
-    setStatus(`Selesai — ${formatBytes(out.blob.size)}`);
+    const out = await task();
+    showResult(out);
+    const total = out.links?.length ? out.links.reduce((s, l) => s + l.blob.size, 0) : out.blob?.size ?? 0;
+    setStatus(`Selesai — ${formatBytes(total)}`);
   } catch (e) {
     console.error(e);
     setStatus(`Gagal: ${e.message || e}`, true);
@@ -75,14 +178,23 @@ async function run(file, kind, fmt) {
   }
 }
 
-function showResult(name, blob, previews) {
-  const url = URL.createObjectURL(blob);
+function anchors(list, cls) {
+  const box = document.createElement('div');
+  box.className = cls;
+  for (const { name, blob } of list) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.textContent = `⬇ ${name}`;
+    box.append(a);
+  }
+  return box;
+}
+
+function showResult({ name, blob, previews, links }) {
   result.innerHTML = '';
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.textContent = `⬇ Unduh ${name}`;
-  result.append(link);
+  if (blob) result.append(anchors([{ name, blob }], 'main-link'));
+  if (links?.length) result.append(anchors(links, 'preview'));
 
   if (previews?.length) {
     const grid = document.createElement('div');
@@ -94,15 +206,24 @@ function showResult(name, blob, previews) {
       img.src = URL.createObjectURL(b);
       const cap = document.createElement('figcaption');
       cap.textContent = `Halaman ${i + 1}`;
-      const a = document.createElement('a');
-      a.href = img.src;
-      a.download = `page-${i + 1}.png`;
-      a.textContent = 'Unduh PNG';
-      fig.append(img, cap, a);
+      fig.append(img, cap);
+      if (!links?.length) {
+        const a = document.createElement('a');
+        a.href = img.src;
+        a.download = `page-${i + 1}.png`;
+        a.textContent = 'Unduh PNG';
+        fig.append(a);
+      }
       grid.append(fig);
     });
     result.append(grid);
   }
+}
+
+// ---------- generic convert ----------
+function convertOne(file, kind, fmt) {
+  const job = { image: convertImage, audio: convertAudio, video: convertVideo, pdf: convertPdf, doc: convertDoc }[kind];
+  return job(file, fmt);
 }
 
 // ---------- Image ----------
@@ -116,25 +237,21 @@ async function convertImage(file, fmt) {
     c.width = img.width; c.height = img.height;
     c.getContext('2d').drawImage(img, 0, 0);
     const jpegBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-    const blob = jpegToPdf(new Uint8Array(await jpegBlob.arrayBuffer()), img.width, img.height);
-    return { name: `${base}.pdf`, blob };
+    return { name: `${base}.pdf`, blob: jpegToPdf(new Uint8Array(await jpegBlob.arrayBuffer()), img.width, img.height) };
   }
 
   const c = document.createElement('canvas');
   c.width = img.width; c.height = img.height;
-  const ctx = c.getContext('2d');
-  ctx.drawImage(img, 0, 0);
+  c.getContext('2d').drawImage(img, 0, 0);
   const blob = await new Promise((r) => c.toBlob(r, MIME[fmt], 0.92));
   if (!blob) throw new Error(`Browser tidak mendukung ${fmt.toUpperCase()}`);
-  const ext = fmt === 'jpeg' ? 'jpg' : fmt;
-  return { name: `${base}.${ext}`, blob };
+  return { name: `${base}.${fmt === 'jpeg' ? 'jpg' : fmt}`, blob };
 }
 
 // ---------- Audio ----------
 async function convertAudio(file) {
-  const data = await file.arrayBuffer();
   const ac = new OfflineAudioContext(1, 1, 44100);
-  const buf = await ac.decodeAudioData(data);
+  const buf = await ac.decodeAudioData(await file.arrayBuffer());
   const chans = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i));
   return { name: `${baseName(file.name)}.wav`, blob: encodeWav(chans, buf.sampleRate) };
 }
@@ -152,8 +269,7 @@ async function convertVideo(file, fmt) {
     video.onerror = () => rej(new Error('Gagal membaca video'));
   });
 
-  const stream = video.captureStream();
-  const rec = new MediaRecorder(stream, { mimeType: mime });
+  const rec = new MediaRecorder(video.captureStream(), { mimeType: mime });
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise((res) => { rec.onstop = res; });
@@ -167,26 +283,155 @@ async function convertVideo(file, fmt) {
   return { name: `${baseName(file.name)}.${fmt}`, blob: new Blob(chunks, { type: mime }) };
 }
 
-// ---------- PDF → PNG ----------
-async function convertPdf(file) {
-  // pdf.js is loaded on demand so the initial page stays tiny.
-  const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs');
-  pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs';
+// ---------- pdf.js / pdf-lib, loaded on demand ----------
+async function pdfjs() {
+  const m = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs');
+  m.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs';
+  return m;
+}
 
-  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-  const base = baseName(file.name);
-  const pngs = [];
+async function pdflib() {
+  return import('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm');
+}
+
+/** Render every page of a PDF to a Blob of `type` (image/png | image/jpeg). */
+async function renderPages(file, type) {
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [];
   for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i);
-    const vp = page.getViewport({ scale: 2 });
+    const vp = (await doc.getPage(i)).getViewport({ scale: 2 });
     const c = document.createElement('canvas');
     c.width = vp.width; c.height = vp.height;
+    const page = await doc.getPage(i);
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-    pngs.push(await new Promise((r) => c.toBlob(r, 'image/png')));
+    out.push(await new Promise((r) => c.toBlob(r, type, 0.92)));
   }
-  // Single page → direct download; multiple pages → preview grid.
-  if (pngs.length === 1) return { name: `${base}.png`, blob: pngs[0] };
-  return { name: `${base}-pages`, blob: pngs[0], previews: pngs };
+  return out;
+}
+
+async function convertPdf(file, fmt = 'png') {
+  const base = baseName(file.name);
+  const imgs = await renderPages(file, fmt === 'jpeg' ? 'image/jpeg' : 'image/png');
+  const ext = fmt === 'jpeg' ? 'jpg' : 'png';
+  if (imgs.length === 1) return { name: `${base}.${ext}`, blob: imgs[0] };
+  return { previews: imgs, links: imgs.map((b, i) => ({ name: `${base}-${i + 1}.${ext}`, blob: b })) };
+}
+
+async function pdfToImages(file) {
+  return convertPdf(file, 'jpeg');
+}
+
+// ---------- pdf-lib tools ----------
+async function loadPdf(file) {
+  const { PDFDocument } = await pdflib();
+  return PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+}
+
+async function savePdf(doc) {
+  return new Blob([await doc.save()], { type: MIME.pdf });
+}
+
+async function pdfTool(id, files, read) {
+  const { PDFDocument, StandardFonts, degrees, rgb } = await pdflib();
+  const first = baseName(files[0].name);
+
+  if (id === 'merge') {
+    if (files.length < 2) throw new Error('Pilih minimal 2 file PDF');
+    const out = await PDFDocument.create();
+    for (const f of files) {
+      const src = await loadPdf(f);
+      (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
+    }
+    return { name: 'gabungan.pdf', blob: await savePdf(out) };
+  }
+
+  if (id === 'compress') {
+    const doc = await PDFDocument.load(await files[0].arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
+    return { name: `${first}-kompres.pdf`, blob: await savePdf(doc) };
+  }
+
+  if (id === 'img2pdf') throw new Error('unreachable');
+
+  const src = await loadPdf(files[0]);
+  const total = src.getPageCount();
+  const pages = read.pages ? parsePages(read.pages(), total) : [...Array(total).keys()];
+
+  if (id === 'split') {
+    const links = [];
+    for (const i of [...Array(total).keys()]) {
+      const doc = await PDFDocument.create();
+      (await doc.copyPages(src, [i])).forEach((p) => doc.addPage(p));
+      links.push({ name: `${first}-hal${i + 1}.pdf`, blob: await savePdf(doc) });
+    }
+    return { links };
+  }
+
+  if (id === 'extract' || id === 'remove') {
+    if (!pages.length) throw new Error('Isi daftar halaman, mis. 1-3,5');
+    const keep = id === 'extract' ? pages : [...Array(total).keys()].filter((i) => !pages.includes(i));
+    if (!keep.length) throw new Error('Tidak ada halaman yang tersisa');
+    const doc = await PDFDocument.create();
+    (await doc.copyPages(src, keep)).forEach((p) => doc.addPage(p));
+    return { name: `${first}-${id === 'extract' ? 'halaman' : 'sisa'}.pdf`, blob: await savePdf(doc) };
+  }
+
+  if (id === 'rotate') {
+    const deg = +read.deg();
+    const target = read.pages() ? parsePages(read.pages(), total) : [...Array(total).keys()];
+    for (const i of target) {
+      const p = src.getPage(i);
+      p.setRotation(degrees((p.getRotation().angle + deg) % 360));
+    }
+    return { name: `${first}-putar.pdf`, blob: await savePdf(src) };
+  }
+
+  if (id === 'numbers') {
+    const font = await src.embedFont(StandardFonts.Helvetica);
+    src.getPages().forEach((p, i) => {
+      const { width } = p.getSize();
+      p.drawText(String(i + 1), { x: width / 2 - 4, y: 18, size: 11, font, color: rgb(0, 0, 0) });
+    });
+    return { name: `${first}-nomor.pdf`, blob: await savePdf(src) };
+  }
+
+  if (id === 'watermark') {
+    const text = (read.text() || '').trim();
+    if (!text) throw new Error('Isi teks watermark');
+    const font = await src.embedFont(StandardFonts.HelveticaBold);
+    src.getPages().forEach((p) => {
+      const { width, height } = p.getSize();
+      p.drawText(text, {
+        x: width * 0.12, y: height * 0.45, size: Math.max(24, Math.min(width, height) / 9),
+        font, color: rgb(0.55, 0.55, 0.6), opacity: 0.32, rotate: degrees(35),
+      });
+    });
+    return { name: `${first}-watermark.pdf`, blob: await savePdf(src) };
+  }
+
+  throw new Error('Alat tidak dikenal');
+}
+
+// ---------- images → one PDF ----------
+async function imagesToPdf(files) {
+  const { PDFDocument } = await pdflib();
+  const out = await PDFDocument.create();
+  for (const f of files) {
+    let bytes = new Uint8Array(await f.arrayBuffer());
+    let img;
+    if (/jpe?g$/i.test(f.type) || /\.jpe?g$/i.test(f.name)) img = await out.embedJpg(bytes);
+    else if (/png$/i.test(f.type) || /\.png$/i.test(f.name)) img = await out.embedPng(bytes);
+    else {
+      const bmp = await createImageBitmap(f);
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      img = await out.embedJpg(new Uint8Array(await (await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92))).arrayBuffer()));
+    }
+    const page = out.addPage([img.width, img.height]);
+    page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+  }
+  return { name: 'gambar.pdf', blob: await savePdf(out) };
 }
 
 // ---------- DOCX → TXT / HTML ----------
@@ -211,11 +456,14 @@ async function convertDoc(file, fmt) {
 }
 
 // ---------- wiring ----------
-input.onchange = (e) => chooseFile(e.target.files[0]);
+buildTools();
+resetUI();
+drop.onclick = null;
+input.onchange = (e) => chooseFiles(e.target.files);
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = (e) => {
   e.preventDefault();
   drop.classList.remove('over');
-  chooseFile(e.dataTransfer.files[0]);
+  chooseFiles(e.dataTransfer.files);
 };
