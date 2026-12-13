@@ -48,19 +48,6 @@
             -webkit-backdrop-filter: blur(12px);
         }
         .ui-bar button { border: 0; cursor: pointer; font: inherit; }
-        .btn-magic {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            padding: 9px 16px;
-            border-radius: 10px;
-            font-size: .85rem;
-            font-weight: 600;
-            color: #fff;
-            background: linear-gradient(90deg, #1E88E5, #2979FF);
-        }
-        .btn-magic:hover { filter: brightness(1.08); }
-        .btn-magic:active { transform: scale(.96); }
         .btn-icon {
             display: grid;
             place-items: center;
@@ -73,9 +60,6 @@
         .btn-icon:hover { background: #E0E6ED; }
         .btn-icon svg { width: 19px; height: 19px; }
         .hidden-icon { display: none; }
-        @media (max-width: 480px) {
-            .btn-magic { padding: 8px 12px; font-size: .78rem; }
-        }
     </style>
 </head>
 <body>
@@ -85,11 +69,6 @@
 
     <!-- Kontrol UI Minimalis di Pojok Bawah -->
     <div class="ui-bar">
-        <button id="btn-magic" class="btn-magic" title="Lompat & sihir">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="#FFC107"><path d="M12 2L14.8 8.8L22 9.5L16.5 14.2L18.2 21.3L12 17.5L5.8 21.3L7.5 14.2L2 9.5L9.2 8.8L12 2Z"/></svg>
-            <span>Lompat &amp; Sihir</span>
-        </button>
-
         <button id="btn-reset" class="btn-icon" title="Reset Posisi Kamera" aria-label="Reset posisi kamera">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -854,16 +833,14 @@
             // Event Listeners UI & Resize
             window.addEventListener('resize', onWindowResize);
 
-            document.getElementById('btn-magic').addEventListener('click', triggerMagicBurst);
-
             document.getElementById('btn-reset').addEventListener('click', () => {
                 camera.position.set(0, 0.25, 7.6);
                 controls.target.set(0, 0, 0);
                 controls.update();
             });
 
-            // Klik langsung pada karakter juga memicu efek sihir
-            renderer.domElement.addEventListener('dblclick', triggerMagicBurst);
+            // Klik pada maskot (logo) memicu efek sihir
+            renderer.domElement.addEventListener('click', triggerMagicBurst);
         }
 
         function setTheme(dark) {
