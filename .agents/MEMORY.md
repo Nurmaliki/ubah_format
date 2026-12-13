@@ -7,3 +7,4 @@
 - **[2026-12-13] Batas:** Office→PDF hanya Word (teks/polos), audio hanya WAV, video butuh encoder MediaRecorder.
 - **[2026-12-13] UI:** kartu alat punya `data-id`, ikon di konstanta `ICONS` (app.js), filter pil `#filters` dengan state `filter` dan `tool.cat` (all/pdf/img/av/doc); badge privasi + `#formats` ada di dalam `#drop`.
 - **[2026-12-13] Guard:** `matchesAccept()` menolak file yang tak cocok accept (drag&drop juga), `#go` dinonaktifkan; filter pil pakai `aria-pressed` + `role="group"` (bukan tablist palsu).
+- **[2026-12-13] SEO:** title/description/canonical + OG/Twitter (og.png 1200x630), JSON-LD WebApplication & FAQPage, `robots.txt`, `sitemap.xml`, `site.webmanifest`, `favicon.svg`; logo SVG inline `.logo` di header memakai CSS var (ikut tema). Domain kanonik: https://ubahformat.vercel.app/
