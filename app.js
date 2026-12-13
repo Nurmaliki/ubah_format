@@ -22,7 +22,7 @@ const EXT = {
   png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', gif: 'image', bmp: 'image', avif: 'image',
   wav: 'audio', mp3: 'audio', ogg: 'audio', m4a: 'audio', aac: 'audio', flac: 'audio',
   mp4: 'video', webm: 'video', mov: 'video', mkv: 'video', ogv: 'video',
-  pdf: 'pdf', docx: 'doc',
+  pdf: 'pdf', docx: 'doc', xlsx: 'doc', pptx: 'doc',
 };
 
 const PDF_T = '.pdf,application/pdf';
@@ -58,6 +58,7 @@ const ICONS = {
   pdf2txt: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="M8 17h3"/>',
   editor: '<path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m14 6 4 4"/><path d="M14 20h6"/>',
   zip: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v3"/><path d="M12 9v2"/><path d="M12 14v2"/><path d="M12 19h.01"/>',
+  banding: '<path d="M12 3v18"/><rect x="3" y="5" width="6" height="14" rx="1"/><rect x="15" y="5" width="6" height="14" rx="1"/>',
 };
 
 const POS_OPTS = [['Kiri bawah', 'bl'], ['Kanan bawah', 'br'], ['Kiri atas', 'tl'], ['Kanan atas', 'tr'], ['Tengah', 'c']];
@@ -104,7 +105,8 @@ const TOOLS = [
   { id: 'img', cat: 'img', label: 'Ubah gambar', hint: 'png · jpg · webp · batch', accept: IMG_T, multi: true, opts: [['fmt', 'select', 'Ke format', TARGETS.image.filter((t) => t !== 'pdf')], ['max', 'text', 'Sisi maks (px)', 'kosong = asli'], ['target', 'text', 'Target KB', 'kosong = tanpa batas']] },
   { id: 'audio', cat: 'av', label: 'Ubah audio', hint: '→ WAV', accept: 'audio/*' },
   { id: 'video', cat: 'av', label: 'Ubah video', hint: '→ webm / mp4', accept: 'video/*', opts: [['fmt', 'select', 'Ke format', TARGETS.video]] },
-  { id: 'doc', cat: 'doc', label: 'Word → PDF/teks', hint: 'docx → txt · html · pdf', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
+  { id: 'doc', cat: 'doc', label: 'Dokumen → PDF/teks', hint: 'docx · xlsx · pptx', accept: '.docx,.xlsx,.pptx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
+  { id: 'banding', cat: 'pdf', label: 'Bandingkan PDF', hint: '2 file · laporan HTML', accept: PDF_T, multi: true },
   { id: 'zip', cat: 'file', label: 'Arsip ZIP', hint: 'bungkus · buka zip', accept: '', multi: true, opts: [['mode', 'select', 'Aksi', [['Bungkus jadi ZIP', 'zip'], ['Buka isi ZIP', 'unzip']]]] },
 ];
 
@@ -142,7 +144,7 @@ function kindOf(file) {
   if (t.startsWith('audio/')) return 'audio';
   if (t.startsWith('video/')) return 'video';
   if (t === 'application/pdf') return 'pdf';
-  if (/wordprocessingml/.test(t) || /\.docx$/i.test(t) || /\.docx$/i.test(file.name)) return 'doc';
+  if (/wordprocessingml|spreadsheetml|presentationml/.test(t) || /\.(docx|xlsx|pptx)$/i.test(file.name)) return 'doc';
   return EXT[file.name.split('.').pop()?.toLowerCase()] ?? null;
 }
 
@@ -599,7 +601,7 @@ async function buildEditor(file) {
   pad.append(pc, usePad, sigLbl, sigUse);
 
   const btns = {};
-  for (const [mode, label] of [['select', 'Pilih'], ['text', 'Teks'], ['rect', 'Whiteout'], ['ink', 'Coret'], ['image', 'Gambar'], ['sign', 'Tanda tangan']]) {
+  for (const [mode, label] of [['select', 'Pilih'], ['text', 'Teks'], ['rect', 'Whiteout'], ['redact', 'Redaksi'], ['ink', 'Coret'], ['image', 'Gambar'], ['sign', 'Tanda tangan']]) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
@@ -736,7 +738,7 @@ async function buildEditor(file) {
       im.src = URL.createObjectURL(new Blob([el.bytes], { type: 'image/png' }));
       n.append(im);
       n.onpointerdown = (e) => startDrag(e, el);
-    } else if (el.type === 'rect') {
+    } else if (el.type === 'rect' || el.type === 'redact') {
       n.onpointerdown = (e) => startDrag(e, el);
     } else {
       const c = document.createElement('canvas');
@@ -757,7 +759,7 @@ async function buildEditor(file) {
       n.append(c);
       n.onpointerdown = (e) => startDrag(e, el);
     }
-    if (el.type === 'img' || el.type === 'rect') {
+    if (el.type === 'img' || el.type === 'rect' || el.type === 'redact') {
       const h = document.createElement('div');
       h.className = 'ed-handle';
       h.title = 'Ubah ukuran';
@@ -879,14 +881,14 @@ async function buildEditor(file) {
       }
       return;
     }
-    const el = edMode === 'rect'
-      ? { page: epages[edActive].id, type: 'rect', x, y, w: 0, h: 0 }
+    const el = edMode === 'rect' || edMode === 'redact'
+      ? { page: epages[edActive].id, type: edMode, x, y, w: 0, h: 0 }
       : { page: epages[edActive].id, type: 'ink', x, y, w: 0, h: 0, th: +inkSel.value, points: [[x, y]] };
     el.id = `el${++edSeq}`;
     elements.push(el);
     edSel = el;
     paintEls();
-    edHandlers = { kind: edMode, el, cx: e.clientX, cy: e.clientY, x0: x, y0: y };
+    edHandlers = { kind: el.type === 'redact' ? 'rect' : edMode, el, cx: e.clientX, cy: e.clientY, x0: x, y0: y };
   });
 
   fileIn.onchange = async () => {
@@ -949,7 +951,17 @@ async function exportEditor(file) {
   };
   for (const p of epages) {
     const src = await srcOf(p);
-    if (p.src == null || !src) out.addPage(p.size);
+    const boxes = elements.filter((e) => e.page === p.id && e.type === 'redact');
+    // Permanent redaction: burn the boxes into the pixels so the original text is gone, not just covered.
+    // ponytail: only for unrotated pages; rotated pages keep the black box as vector art.
+    if (boxes.length && !p.rot && p.bytes && p.src != null) {
+      const [cv] = (await rasterCanvasPages({ arrayBuffer: async () => p.bytes.slice() }, 2)).splice(p.src, 1);
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#000';
+      for (const e of boxes) cx.fillRect(e.x * 2, (p.size[1] - e.y - e.h) * 2, e.w * 2, e.h * 2);
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85));
+      out.addPage(p.size).drawImage(await out.embedJpg(new Uint8Array(await blob.arrayBuffer())), { x: 0, y: 0, width: p.size[0], height: p.size[1] });
+    } else if (p.src == null || !src) out.addPage(p.size);
     else out.addPage((await out.copyPages(src, [p.src]))[0]);
   }
   epages.forEach((p, i) => { if (p.rot) out.getPage(i).setRotation(degrees(p.rot)); });
@@ -983,6 +995,9 @@ async function exportEditor(file) {
     } else if (el.type === 'rect') {
       const g = invRect(p, el);
       page.drawRectangle({ x: g.x, y: g.y, width: g.w, height: g.h, color: rgb(1, 1, 1) });
+    } else if (el.type === 'redact') {
+      const g = invRect(p, el);
+      page.drawRectangle({ x: g.x, y: g.y, width: g.w, height: g.h, color: rgb(0, 0, 0) });
     } else if (el.type === 'img') {
       if (!cache.has(el.bytes)) cache.set(el.bytes, await out.embedPng(el.bytes));
       const g = invRect(p, el);
@@ -1079,6 +1094,8 @@ function chooseFiles(list) {
     buildSignPad();
   } else if (tool.id === 'zip') {
     go.onclick = () => run(() => archive(read.mode()));
+  } else if (tool.id === 'banding') {
+    go.onclick = () => run(() => comparePdfs(picked));
   } else {
     go.onclick = () => run(() => pdfTool(tool.id, picked, read));
   }
@@ -1622,6 +1639,36 @@ async function archive(mode) {
   return { name: 'arsip.zip', blob: new Blob([zipSync(files)], { type: 'application/zip' }) };
 }
 
+/** Side-by-side page thumbnails + per-page text diff, as a self-contained HTML report. */
+async function comparePdfs(files) {
+  if (files.length < 2) throw new Error('Pilih 2 file PDF');
+  const lib = await pdfjs();
+  const texts = async (f) => {
+    const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+    const out = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const tc = await (await doc.getPage(i)).getTextContent();
+      out.push(tc.items.map((it) => it.str).join(' ').replace(/\s+/g, ' ').trim());
+    }
+    return out;
+  };
+  const [ta, tb] = [await texts(files[0]), await texts(files[1])];
+  const [pa, pb] = [await renderPages(files[0], 'image/jpeg', 0.5, 0.6), await renderPages(files[1], 'image/jpeg', 0.5, 0.6)];
+  const dataUrl = (blob) => new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const cards = [];
+  for (let i = 0; i < Math.max(ta.length, tb.length); i++) {
+    const same = ta[i] != null && ta[i] === tb[i];
+    const img = async (list, k) => (list[k] ? `<img src="${await dataUrl(list[k])}">` : '<i>tidak ada</i>');
+    cards.push(`<section><h3>Halaman ${i + 1} <span class="b ${same ? 'ok' : 'diff'}">${ta[i] == null || tb[i] == null ? 'jumlah halaman beda' : same ? 'sama' : 'berbeda'}</span></h3>` +
+      `<div class="pair">${await img(pa, i)}${await img(pb, i)}</div>` +
+      (same ? '' : `<pre>A: ${esc((ta[i] ?? '').slice(0, 400))}\nB: ${esc((tb[i] ?? '').slice(0, 400))}</pre>`) + '</section>');
+  }
+  const style = 'body{font:14px system-ui;margin:24px;max-width:1100px}h1{font-size:20px}section{border:1px solid #ddd;border-radius:10px;padding:12px;margin:12px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair img{width:100%;border:1px solid #eee}.b{padding:2px 8px;border-radius:99px;font-size:12px}.ok{background:#e6f6ec;color:#136c34}.diff{background:#fdeaea;color:#a11}pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:8px}';
+  const html = `<!doctype html>\n<html lang="id">\n<meta charset="utf-8">\n<title>Perbandingan</title>\n<style>${style}</style>\n<h1>Perbandingan: ${esc(files[0].name)} vs ${esc(files[1].name)}</h1>\n${cards.join('\n')}\n`;
+  return { name: 'banding.html', blob: new Blob([html], { type: MIME.html }) };
+}
+
 // ---------- images → one PDF ----------
 async function imagesToPdf(files) {
   const { PDFDocument } = await pdflib();
@@ -1830,14 +1877,57 @@ async function pagesToPdf(blobs) {
   return savePdf(out);
 }
 
-// ---------- DOCX → TXT / HTML ----------
+// ---------- DOCX / XLSX / PPTX → TXT / HTML / PDF ----------
+const unxml = (s) => String(s).replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e) => (e[0] === '#' ? String.fromCodePoint(parseInt(e.slice(1).replace(/^x/i, ''), /^#x/i.test(e) ? 16 : 10)) : { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[e]));
+
+/** Spreadsheet rows as one text block per row (shared strings resolved). */
+function xlsxBlocks(files, strFromU8) {
+  const sheet = Object.keys(files).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
+  if (!sheet) throw new Error('Bukan file XLSX yang valid');
+  const shared = [];
+  if (files['xl/sharedStrings.xml']) {
+    for (const si of strFromU8(files['xl/sharedStrings.xml']).split('<si>').slice(1)) {
+      shared.push([...si.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((m) => unxml(m[1])).join(''));
+    }
+  }
+  const out = [];
+  for (const row of strFromU8(files[sheet]).split('<row').slice(1)) {
+    const cells = [];
+    for (const m of row.matchAll(/<c([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const t = (/t="([^"]+)"/.exec(m[1]) || [])[1];
+      if (t === 'inlineStr') { cells.push(unxml((/<t[^>]*>([\s\S]*?)<\/t>/.exec(m[2]) || [, ''])[1])); continue; }
+      const v = (/<v>([\s\S]*?)<\/v>/.exec(m[2]) || [, ''])[1];
+      cells.push(t === 's' ? (shared[+v] ?? '') : unxml(v));
+    }
+    if (cells.some(Boolean)) out.push(['p', cells.join(' | ')]);
+  }
+  return out;
+}
+
+/** One h2 + paragraphs per slide, in numeric slide order. */
+function pptxBlocks(files, strFromU8) {
+  const slides = Object.keys(files).filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
+    .sort((a, b) => +/(\d+)/.exec(a)[1] - +/(\d+)/.exec(b)[1]);
+  if (!slides.length) throw new Error('Bukan file PPTX yang valid');
+  const out = [];
+  slides.forEach((k, i) => {
+    out.push(['h2', `Slide ${i + 1}`]);
+    for (const p of strFromU8(files[k]).split('<a:p>').slice(1)) {
+      const t = [...p.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((m) => unxml(m[1])).join('').trim();
+      if (t) out.push(['p', t]);
+    }
+  });
+  return out;
+}
+
 async function convertDoc(file, fmt) {
   const { unzipSync, strFromU8 } = await import('./vendor/fflate.mjs');
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
-  if (!files['word/document.xml']) throw new Error('Bukan file DOCX yang valid');
-  const blocks = ooxmlBlocks(strFromU8(files['word/document.xml']));
-  if (!blocks.length) throw new Error('Dokumen tidak berisi teks');
   const base = baseName(file.name);
+  const blocks = /\.xlsx$/i.test(file.name) ? xlsxBlocks(files, strFromU8)
+    : /\.pptx$/i.test(file.name) ? pptxBlocks(files, strFromU8)
+    : files['word/document.xml'] ? ooxmlBlocks(strFromU8(files['word/document.xml'])) : [];
+  if (!blocks.length) throw new Error('Dokumen tidak berisi teks');
 
   if (fmt === 'txt') {
     const txt = blocks.map(([, t]) => t).join('\n\n') + '\n';

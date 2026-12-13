@@ -6,10 +6,11 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **Audio**: MP3 / WAV / OGG / M4A → WAV
 - **Video**: → WebM / MP4 (MediaRecorder)
 - **PDF**: → PNG per halaman
-- **Word (.docx)**: → TXT / HTML / PDF (teks, heading, daftar; gambar tidak ikut)
+- **Dokumen (.docx / .xlsx / .pptx)**: → TXT / HTML / PDF (teks, heading, daftar, baris spreadsheet, teks slide)
 - **Alat PDF**: editor PDF interaktif (tempel teks, gambar/tanda tangan, whiteout, coret, putar halaman,
   zoom 50–150%, ketebalan coret, undo/redo, duplikat elemen, impor halaman dari PDF lain, cap tanggal,
-  tanda tangan tersimpan, susun · duplikat · hapus · sisip halaman),
+  tanda tangan tersimpan, redaksi permanen (piksel dibakar), susun · duplikat · hapus · sisip halaman),
+  bandingkan 2 PDF (laporan HTML berdampingan per halaman),
   gabung, pisah per halaman / per N / jadi X file, ambil halaman, hapus halaman, susun/duplikat halaman
   (mis. `3,1,2` atau `1,1,2`), N-up 2/4 halaman per lembar (kertas A4/Letter/A3, lanskap atau potret,
   halaman landscape otomatis diputar,
