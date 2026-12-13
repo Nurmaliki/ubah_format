@@ -5,10 +5,14 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **Gambar**: PNG / JPG / WebP → PNG / JPEG / WebP / PDF
 - **Audio**: MP3 / WAV / OGG / M4A → WAV
 - **Video**: → WebM / MP4 (MediaRecorder)
-- **PDF**: → PNG per halaman (pdf.js via CDN)
-- **Word (.docx)**: → TXT / HTML (teks, heading, daftar; gambar tidak ikut)
-- **Alat PDF** (pdf-lib via CDN): gabung, pisah per halaman, ambil halaman, hapus halaman,
-  putar 90/180/270°, nomor halaman, watermark teks, kompres, PDF → JPG, JPG/PNG → PDF
+- **PDF**: → PNG per halaman
+- **Word (.docx)**: → TXT / HTML / PDF (teks, heading, daftar; gambar tidak ikut)
+- **Alat PDF**: gabung, pisah per halaman, ambil halaman, hapus halaman,
+  putar 90/180/270°, nomor halaman, watermark teks, kompres (rasterisasi + pilih kualitas),
+  crop margin, proteksi password, buka PDF berpassword, PDF → JPG, JPG/PNG → PDF
+
+Semua library (pdf.js, pdf-lib, fflate) di-vendor di `vendor/` — aplikasi tetap berfungsi
+tanpa CDN/internet setelah halaman dimuat.
 
 ## Deploy ke Vercel
 

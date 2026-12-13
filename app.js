@@ -12,7 +12,7 @@ const TARGETS = {
   audio: ['wav'],
   video: ['webm', 'mp4'],
   pdf: ['png', 'jpeg'],
-  doc: ['txt', 'html'],
+  doc: ['txt', 'html', 'pdf'],
 };
 
 const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', wav: 'audio/wav', webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', txt: 'text/plain;charset=utf-8', html: 'text/html;charset=utf-8' };
@@ -38,13 +38,16 @@ const TOOLS = [
   { id: 'rotate', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
   { id: 'numbers', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
   { id: 'watermark', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA']] },
-  { id: 'compress', label: 'Kompres PDF', hint: 'perkecil ukuran', accept: PDF_T },
+  { id: 'compress', label: 'Kompres PDF', hint: 'perkecil ukuran', accept: PDF_T, opts: [['q', 'select', 'Kualitas', ['0.85', '0.7', '0.5', '0.35']]] },
+  { id: 'crop', label: 'Crop PDF', hint: 'potong margin', accept: PDF_T, opts: [['m', 'text', 'Margin (pt)', 'mis. 20']] },
+  { id: 'protect', label: 'Proteksi PDF', hint: 'password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'wajib saat buka']] },
+  { id: 'unlock', label: 'Buka PDF', hint: 'hapus password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'kosong bila tak perlu']] },
   { id: 'pdf2jpg', label: 'PDF → JPG', hint: 'per halaman', accept: PDF_T },
   { id: 'img2pdf', label: 'JPG/PNG → PDF', hint: 'gabung gambar', accept: IMG_T, multi: true },
   { id: 'img', label: 'Ubah gambar', hint: 'png · jpg · webp', accept: IMG_T, opts: [['fmt', 'select', 'Ke format', TARGETS.image.filter((t) => t !== 'pdf')]] },
   { id: 'audio', label: 'Ubah audio', hint: '→ WAV', accept: 'audio/*' },
   { id: 'video', label: 'Ubah video', hint: '→ webm / mp4', accept: 'video/*', opts: [['fmt', 'select', 'Ke format', TARGETS.video]] },
-  { id: 'doc', label: 'Word → teks', hint: 'docx → txt / html', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
+  { id: 'doc', label: 'Word → PDF/teks', hint: 'docx → txt · html · pdf', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
 ];
 
 let tool = TOOLS[0];
@@ -152,8 +155,9 @@ function chooseFiles(list) {
     go.onclick = () => run(() => imagesToPdf(picked));
   } else if (tool.id === 'pdf2jpg') {
     go.onclick = () => run(() => pdfToImages(picked[0]));
-  } else if (tool.id === 'audio') {
-    go.onclick = () => run(() => convertOne(picked[0], 'audio'));
+  } else if (['img', 'video', 'audio', 'doc'].includes(tool.id)) {
+    const kind = tool.id === 'img' ? 'image' : tool.id;
+    go.onclick = () => run(() => convertOne(picked[0], kind, read.fmt?.() ?? TARGETS[kind][0]));
   } else {
     go.onclick = () => run(() => pdfTool(tool.id, picked, read));
   }
@@ -285,29 +289,34 @@ async function convertVideo(file, fmt) {
 
 // ---------- pdf.js / pdf-lib, loaded on demand ----------
 async function pdfjs() {
-  const m = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs');
-  m.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs';
+  const m = await import('./vendor/pdf.min.mjs');
+  m.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
   return m;
 }
 
 async function pdflib() {
-  return import('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm');
+  return import('./vendor/pdf-lib.mjs');
 }
 
 /** Render every page of a PDF to a Blob of `type` (image/png | image/jpeg). */
-async function renderPages(file, type) {
+async function renderPages(file, type, scale = 2, quality = 0.92) {
   const lib = await pdfjs();
   const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
   const out = [];
   for (let i = 1; i <= doc.numPages; i++) {
-    const vp = (await doc.getPage(i)).getViewport({ scale: 2 });
+    const page = await doc.getPage(i);
+    const vp = page.getViewport({ scale });
     const c = document.createElement('canvas');
     c.width = vp.width; c.height = vp.height;
-    const page = await doc.getPage(i);
     await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-    out.push(await new Promise((r) => c.toBlob(r, type, 0.92)));
+    out.push(await new Promise((r) => c.toBlob(r, type, quality)));
   }
   return out;
+}
+
+/** Rasterize pages to JPEG at a mild downscale to shrink image-heavy PDFs. */
+async function rasterPages(file, type, quality = 0.7) {
+  return renderPages(file, type, quality < 0.6 ? 1.2 : 1.6, quality);
 }
 
 async function convertPdf(file, fmt = 'png') {
@@ -323,9 +332,9 @@ async function pdfToImages(file) {
 }
 
 // ---------- pdf-lib tools ----------
-async function loadPdf(file) {
+async function loadPdf(file, password) {
   const { PDFDocument } = await pdflib();
-  return PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+  return PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true, ...(password ? { password } : {}) });
 }
 
 async function savePdf(doc) {
@@ -347,8 +356,39 @@ async function pdfTool(id, files, read) {
   }
 
   if (id === 'compress') {
-    const doc = await PDFDocument.load(await files[0].arrayBuffer(), { ignoreEncryption: true, updateMetadata: false });
-    return { name: `${first}-kompres.pdf`, blob: await savePdf(doc) };
+    const q = +(read.q?.() ?? 0.7);
+    const pages = await rasterPages(files[0], 'image/jpeg', q);
+    return { name: `${first}-kompres.pdf`, blob: await pagesToPdf(pages) };
+  }
+
+  if (id === 'crop') {
+    const m = Math.max(0, +read.m() || 0);
+    const doc = await loadPdf(files[0]);
+    doc.getPages().forEach((p) => {
+      const { width, height } = p.getMediaBox();
+      const box = { x: m, y: m, width: Math.max(1, width - 2 * m), height: Math.max(1, height - 2 * m) };
+      p.setCropBox(box.x, box.y, box.width, box.height);
+    });
+    return { name: `${first}-crop.pdf`, blob: await savePdf(doc) };
+  }
+
+  if (id === 'unlock') {
+    const pw = read.pw() || undefined;
+    let doc;
+    try {
+      doc = await loadPdf(files[0], pw);
+    } catch (e) {
+      throw new Error(/password/i.test(e.message) ? 'Password salah' : e.message);
+    }
+    return { name: `${first}-terbuka.pdf`, blob: await savePdf(doc) };
+  }
+
+  if (id === 'protect') {
+    const pw = read.pw().trim();
+    if (!pw) throw new Error('Isi password');
+    const doc = await loadPdf(files[0]);
+    await doc.encrypt({ userPassword: pw, ownerPassword: pw, permissions: { printing: 'highResolution', copying: false, modifying: false } });
+    return { name: `${first}-terkunci.pdf`, blob: await savePdf(doc) };
   }
 
   if (id === 'img2pdf') throw new Error('unreachable');
@@ -434,10 +474,21 @@ async function imagesToPdf(files) {
   return { name: 'gambar.pdf', blob: await savePdf(out) };
 }
 
+/** Rebuild a PDF from raster page images (each image = one page at its pixel size). */
+async function pagesToPdf(blobs) {
+  const { PDFDocument } = await pdflib();
+  const out = await PDFDocument.create();
+  for (const b of blobs) {
+    const img = await out.embedJpg(new Uint8Array(await b.arrayBuffer()));
+    const page = out.addPage([img.width, img.height]);
+    page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+  }
+  return savePdf(out);
+}
+
 // ---------- DOCX → TXT / HTML ----------
 async function convertDoc(file, fmt) {
-  // fflate is fetched on demand so first paint stays small.
-  const { unzipSync, strFromU8 } = await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js');
+  const { unzipSync, strFromU8 } = await import('./vendor/fflate.mjs');
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()));
   if (!files['word/document.xml']) throw new Error('Bukan file DOCX yang valid');
   const blocks = ooxmlBlocks(strFromU8(files['word/document.xml']));
@@ -450,6 +501,41 @@ async function convertDoc(file, fmt) {
   }
 
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  if (fmt === 'pdf') {
+    const { PDFDocument, StandardFonts, rgb } = await pdflib();
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const W = 595.28, H = 841.89, M = 56, maxW = W - 2 * M;
+    let page = doc.addPage([W, H]);
+    let y = H - M;
+    const wrap = (text, size, f) => {
+      const lines = [];
+      let line = '';
+      for (const word of text.split(/\s+/)) {
+        const next = line ? line + ' ' + word : word;
+        if (f.widthOfTextAtSize(next, size) > maxW && line) { lines.push(line); line = word; }
+        else line = next;
+      }
+      if (line) lines.push(line);
+      return lines;
+    };
+    for (const [tag, text] of blocks) {
+      const size = tag === 'h1' ? 20 : tag === 'h2' ? 16 : tag === 'h3' ? 14 : 11;
+      const f = size > 11 ? bold : font;
+      const lead = size * 1.45;
+      const lines = wrap((tag === 'li' ? '• ' : '') + text, size, f);
+      for (const l of lines) {
+        if (y - lead < M) { page = doc.addPage([W, H]); y = H - M; }
+        y -= lead;
+        page.drawText(l, { x: M, y, size, font: f, color: rgb(0, 0, 0) });
+      }
+      y -= lead * 0.35;
+    }
+    return { name: `${base}.pdf`, blob: await savePdf(doc) };
+  }
+
   const body = blocks.map(([tag, t]) => `<${tag}>${esc(t)}</${tag}>`).join('\n');
   const html = `<!doctype html>\n<html lang="id">\n<meta charset="utf-8">\n<title>${esc(base)}</title>\n<h1>${esc(base)}</h1>\n${body}\n`;
   return { name: `${base}.html`, blob: new Blob([html], { type: MIME.html }) };
