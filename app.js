@@ -102,11 +102,14 @@ function buildFilters() {
     const b = document.createElement('button');
     b.className = 'pill' + (id === filter ? ' active' : '');
     b.type = 'button';
-    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-pressed', String(id === filter));
     b.textContent = label;
     b.onclick = () => {
       filter = id;
-      [...box.children].forEach((c) => c.classList.toggle('active', c === b));
+      [...box.children].forEach((c) => {
+        c.classList.toggle('active', c === b);
+        c.setAttribute('aria-pressed', String(c === b));
+      });
       // Tab yang dipilih langsung menampilkan alat pertama di kelompoknya.
       if (filter !== 'all' && tool.cat !== filter) tool = TOOLS.find((t) => t.cat === filter);
       buildTools();
@@ -124,10 +127,14 @@ function buildTools() {
     b.className = 'tool' + (t === tool ? ' active' : '');
     b.type = 'button';
     b.dataset.id = t.id;
+    b.setAttribute('aria-pressed', String(t === tool));
     b.innerHTML = `${icon(t.id)}<span class="txt"><b>${t.label}</b><small>${t.hint}</small></span>`;
     b.onclick = () => {
       tool = t;
-      [...grid.children].forEach((c) => c.classList.toggle('active', c === b));
+      [...grid.children].forEach((c) => {
+        c.classList.toggle('active', c === b);
+        c.setAttribute('aria-pressed', String(c === b));
+      });
       resetUI();
     };
     grid.append(b);
@@ -189,6 +196,20 @@ function renderOpts() {
 }
 
 // ---------- file selection ----------
+/** Cek file cocok dengan accept alat (MIME atau ekstensi). */
+function matchesAccept(file) {
+  const a = tool.accept;
+  if (!a) return true;
+  const name = file.name.toLowerCase();
+  return a.split(',').some((rule) => {
+    const r = rule.trim().toLowerCase();
+    if (!r) return false;
+    if (r.startsWith('.')) return name.endsWith(r);
+    if (r.endsWith('/*')) return file.type.startsWith(r.slice(0, -1));
+    return file.type === r || (r === 'application/pdf' && name.endsWith('.pdf'));
+  });
+}
+
 function chooseFiles(list) {
   picked = [...list];
   if (!picked.length) return;
@@ -196,6 +217,14 @@ function chooseFiles(list) {
   panel.hidden = false;
   fname.textContent = picked.length > 1 ? `${picked.length} file` : picked[0].name;
   fsize.textContent = formatBytes(picked.reduce((s, f) => s + f.size, 0));
+
+  const bad = picked.filter((f) => !matchesAccept(f));
+  if (bad.length) {
+    go.disabled = true;
+    const want = acceptLabel() || 'format yang didukung';
+    setStatus(`${bad.length} file tidak cocok dengan alat ini (${want}).`, true);
+    return;
+  }
 
   const read = renderOpts();
 

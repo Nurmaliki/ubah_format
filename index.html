@@ -102,7 +102,7 @@
   .tool svg { width: 20px; height: 20px; margin-top: 2px; color: var(--accent); flex: none; }
   .tool .txt { min-width: 0; }
   .tool b { display: block; font-size: .9rem; font-weight: 600; }
-  .tool small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.35; margin-top: 3px; }
+  .tool small { display: block; color: var(--muted); font-size: .84rem; line-height: 1.35; margin-top: 3px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 16px; }
   #drop {
     display: flex;
@@ -121,8 +121,8 @@
   #drop:hover, #drop.over { border-color: var(--accent); background: var(--over); }
   #drop svg { width: 34px; height: 34px; color: var(--accent); }
   #drop strong { color: var(--text); font-size: 1.05rem; margin-top: 2px; }
-  #dropHint { font-size: .88rem; }
-  .formats { font-size: .8rem; color: var(--muted); margin-top: 6px; max-width: 52ch; }
+  #dropHint { font-size: .9rem; }
+  .formats { font-size: .85rem; color: var(--text); opacity: .75; margin-top: 6px; max-width: 52ch; }
   .privacy {
     display: inline-flex;
     align-items: center;
@@ -189,7 +189,7 @@
     <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
   </header>
 
-  <div class="filters" id="filters" role="tablist" aria-label="Kategori alat"></div>
+  <div class="filters" id="filters" role="group" aria-label="Filter kategori alat"></div>
   <div class="tools" id="tools"></div>
 
   <div class="card">
