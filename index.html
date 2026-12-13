@@ -12,7 +12,8 @@
 <meta name="author" content="Ubah Format File">
 <meta name="keywords" content="ubah format file, konverter pdf online, gabung pdf, kompres pdf, pdf ke jpg, word ke pdf, konversi gambar, konversi audio, konversi video, tanpa upload">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/og.png">
+<link rel="icon" href="/logo.png" type="image/png" sizes="384x384">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ubah Format File">
@@ -144,7 +145,7 @@
   main { width: 100%; max-width: 880px; margin: 0 auto; }
   .head { display: flex; align-items: flex-start; gap: 16px; }
   .brand { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-  .logo { width: 44px; height: 44px; flex: none; }
+  .logo { width: 44px; height: 44px; flex: none; border-radius: 10px; object-fit: contain; background: var(--logo-paper); }
   .brand > div { min-width: 0; }
   h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.02em; }
   .sub { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
@@ -265,54 +266,47 @@
   .info summary { cursor: pointer; font-size: .9rem; font-weight: 600; }
   .info details p { margin: 8px 0 0; }
   footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: .8rem; }
+
+  /* Responsif */
+  .head { flex-wrap: wrap; }
+  .brand { flex: 1 1 260px; }
+  .theme-btn { margin-left: auto; }
+  @media (max-width: 600px) {
+    body { padding: 22px 14px 32px; }
+    h1 { font-size: 1.5rem; }
+    .sub { font-size: .9rem; }
+    .logo { width: 38px; height: 38px; }
+    .tools { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .tool { padding: 10px 11px; }
+    .card { padding: 14px; border-radius: 14px; }
+    #drop { padding: 24px 14px; }
+    .filters { gap: 6px; }
+    .pill { padding: 6px 11px; font-size: .78rem; }
+    .preview { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+    .row { gap: 8px; }
+    select, input:not([type=file]), button { width: 100%; }
+    .row > button { width: 100%; }
+    #result > a { display: flex; justify-content: center; }
+  }
+  @media (max-width: 360px) {
+    h1 { font-size: 1.3rem; }
+    .tools { grid-template-columns: 1fr; }
+    .theme-btn { width: auto; }
+  }
+  @media (min-width: 900px) {
+    .tools { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    h1 { font-size: 2.1rem; }
+  }
+  @media (hover: none) {
+    button:hover, .tool:hover, .pill:hover { filter: none; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header class="head">
     <div class="brand">
-      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
-        <!-- panah sirkulasi -->
-        <path d="M6 26a26 26 0 0 1 42-14" fill="none" stroke="#48C9B0" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="M48 5l1 7-7-1" fill="none" stroke="#48C9B0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M58 40a26 26 0 0 1-42 14" fill="none" stroke="#FFC107" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="M16 61l-1-7 7 1" fill="none" stroke="#FFC107" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-
-        <!-- kartu file: DOC biru, PDF coral, JPG mint, MP4 kuning -->
-        <g stroke="#162E44" stroke-width="1.7">
-          <rect x="2" y="20" width="13" height="16" rx="3" fill="#1E88E5"/>
-          <rect x="49" y="20" width="13" height="16" rx="3" fill="#FF6E40"/>
-          <rect x="2" y="40" width="13" height="16" rx="3" fill="#26C6DA"/>
-          <rect x="49" y="40" width="13" height="16" rx="3" fill="#FFC107"/>
-        </g>
-        <g stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none">
-          <path d="M5.5 26h6M5.5 30h6"/>
-          <path d="M52.5 26h6M52.5 30h6"/>
-          <path d="M5.5 46h6M5.5 50h6"/>
-          <path d="M52.5 46h6M52.5 50h6"/>
-        </g>
-
-        <!-- karakter kertas -->
-        <path d="M19 17h19l7 7v27a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4Z" fill="var(--logo-paper)" stroke="#162E44" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M38 17v7h7" fill="none" stroke="#162E44" stroke-width="2.2" stroke-linejoin="round"/>
-        <!-- wajah: mata + kacamata -->
-        <circle cx="27.5" cy="31" r="3.2" fill="none" stroke="#162E44" stroke-width="2"/>
-        <circle cx="38.5" cy="31" r="3.2" fill="none" stroke="#162E44" stroke-width="2"/>
-        <path d="M30.7 31h4.6" stroke="#162E44" stroke-width="2"/>
-        <circle cx="27.5" cy="31" r="1.1" fill="#162E44"/>
-        <circle cx="38.5" cy="31" r="1.1" fill="#162E44"/>
-        <!-- senyum -->
-        <path d="M29 38q4 3 8 0" fill="none" stroke="#162E44" stroke-width="1.8" stroke-linecap="round"/>
-        <!-- kertas di tangan: DOC biru & PDF coral -->
-        <rect x="15" y="40" width="9" height="11" rx="1.5" fill="#1E88E5" stroke="#162E44" stroke-width="1.5" transform="rotate(-8 19.5 45.5)"/>
-        <rect x="40" y="40" width="9" height="11" rx="1.5" fill="#FF6E40" stroke="#162E44" stroke-width="1.5" transform="rotate(8 44.5 45.5)"/>
-        <!-- sepatu -->
-        <path d="M23 52h5v-4h5l2 4h4a2 2 0 0 1 2 2v1H21v-1a2 2 0 0 1 2-2Z" fill="#FFC107" stroke="#162E44" stroke-width="1.6" stroke-linejoin="round"/>
-
-        <!-- bintang + tongkat ajaib -->
-        <path d="M56 5l1.1 2.4 2.4 1.1-2.4 1.1L56 12l-1.1-2.4L52.5 8.5l2.4-1.1Z" fill="#FFC107" stroke="#162E44" stroke-width=".7"/>
-        <path d="M9 57l5-5" stroke="#FF6E40" stroke-width="2.4" stroke-linecap="round"/>
-      </svg>
+      <img class="logo" src="./logo.png" width="44" height="44" alt="Logo Ubah Format File" fetchpriority="high">
       <div>
         <h1>Ubah Format File</h1>
         <p class="sub">PDF · Gambar · Audio · Video · Word — diproses langsung di browser tanpa diunggah ke server.</p>

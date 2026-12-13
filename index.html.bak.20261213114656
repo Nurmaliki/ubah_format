@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ubah Format File Gratis — Konversi PDF, Gambar, Audio, Video & Word</title>
+<meta name="description" content="Ubah format file gratis tanpa upload: gabung, pisah, kompres, crop, putar, watermark, proteksi PDF, konversi gambar, audio, video, dan Word ke PDF. 100% diproses di browser.">
+<link rel="canonical" href="https://ubahformat.vercel.app/">
+<meta name="theme-color" content="#0d1724" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Ubah Format File">
+<meta name="keywords" content="ubah format file, konverter pdf online, gabung pdf, kompres pdf, pdf ke jpg, word ke pdf, konversi gambar, konversi audio, konversi video, tanpa upload">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/og.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ubah Format File">
+<meta property="og:locale" content="id_ID">
+<meta property="og:url" content="https://ubahformat.vercel.app/">
+<meta property="og:title" content="Ubah Format File Gratis — Semua Diproses di Browser">
+<meta property="og:description" content="18 alat PDF, gambar, audio, video, dan Word. File tidak pernah diunggah ke server: tanpa akun, tanpa batas ukuran praktis.">
+<meta property="og:image" content="https://ubahformat.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ubah Format File — konverter file yang berjalan sepenuhnya di browser">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ubah Format File Gratis — Semua Diproses di Browser">
+<meta name="twitter:description" content="Gabung, kompres, proteksi PDF dan konversi gambar, audio, video, Word. Tanpa upload, tanpa akun.">
+<meta name="twitter:image" content="https://ubahformat.vercel.app/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Ubah Format File",
+  "url": "https://ubahformat.vercel.app/",
+  "description": "Konverter file gratis yang berjalan sepenuhnya di browser: alat PDF, konversi gambar, audio, video, dan Word tanpa mengunggah file ke server.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any (browser)",
+  "browserRequirements": "JavaScript modern, WebAssembly untuk PDF",
+  "inLanguage": "id",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" },
+  "featureList": [
+    "Gabung PDF", "Pisah PDF", "Ambil halaman", "Hapus halaman", "Putar PDF",
+    "Nomor halaman", "Watermark", "Kompres PDF", "Crop PDF", "Proteksi PDF",
+    "Buka PDF", "PDF ke JPG", "JPG/PNG ke PDF", "Ubah gambar", "Ubah audio",
+    "Ubah video", "Word ke PDF"
+  ],
+  "privacyPolicy": "https://ubahformat.vercel.app/#privasi"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Apakah file saya diunggah ke server?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Tidak. Semua konversi berjalan di browser Anda memakai JavaScript dan WebAssembly. Tidak ada file yang dikirim ke server, tidak perlu akun, dan tidak ada batas ukuran praktis selain memori perangkat." }
+    },
+    {
+      "@type": "Question",
+      "name": "Apa saja format yang didukung?",
+      "acceptedAnswer": { "@type": "Answer", "text": "PDF (gabung, pisah, ambil/hapus halaman, putar, nomor, watermark, kompres, crop, proteksi, buka password, PDF ke JPG), gambar (PNG, JPG, WEBP, GIF, BMP ke PDF atau sebaliknya), audio ke WAV, video ke WEBM/MP4, serta Word (.docx) ke TXT, HTML, dan PDF." }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah gratis dan perlu daftar?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Gratis, tanpa akun, dan tanpa batasan jumlah konversi. Aplikasi dapat dipakai offline setelah halaman dimuat karena semua library disimpan lokal." }
+    }
+  ]
+}
+</script>
+<script>
+  // Pasang tema sebelum render agar tidak berkedip.
+  try {
+    var t = localStorage.getItem('theme');
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    /* Palet resmi: Digital Blue · Navy · Mint · Sunny Yellow · Coral */
+    --blue: #1E88E5;
+    --blue-2: #2979FF;
+    --navy: #1B365D;
+    --navy-2: #162E44;
+    --mint: #26C6DA;
+    --mint-2: #48C9B0;
+    --yellow: #FFC107;
+    --coral: #FF6E40;
+
+    --bg: #0d1724;
+    --card: #16273a;
+    --line: #27405c;
+    --text: #eaf1f8;
+    --muted: #9db2c9;
+    --accent: #2979FF;
+    --accent-2: #48C9B0;
+    --glow: #16304a;
+    --input: #1d3147;
+    --active: rgba(41,121,255,.16);
+    --over: rgba(41,121,255,.08);
+    --ok-bg: rgba(72,201,176,.12);
+    --ok-line: rgba(72,201,176,.38);
+    --ok-bg-2: rgba(72,201,176,.2);
+    --err: #FF8A65;
+    --btn-text: #ffffff;
+    --logo-paper: #FFFFFF;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --line: #E0E6ED;
+    --text: #162E44;
+    --muted: #5b6b85;
+    --accent: #1E88E5;
+    --accent-2: #26C6DA;
+    --glow: #e3f2fd;
+    --input: #FFFFFF;
+    --active: rgba(30,136,229,.1);
+    --over: rgba(30,136,229,.06);
+    --ok-bg: rgba(38,198,218,.1);
+    --ok-line: rgba(38,198,218,.4);
+    --ok-bg-2: rgba(38,198,218,.18);
+    --err: #E64A19;
+    --btn-text: #ffffff;
+    --logo-paper: #FFFFFF;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 40px 24px;
+    background: radial-gradient(1000px 500px at 50% -10%, var(--glow) 0%, var(--bg) 60%);
+    color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main { width: 100%; max-width: 880px; margin: 0 auto; }
+  .head { display: flex; align-items: flex-start; gap: 16px; }
+  .brand { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .logo { width: 44px; height: 44px; flex: none; }
+  .brand > div { min-width: 0; }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .sub { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 14px; }
+  .pill {
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .pill:hover { color: var(--text); border-color: var(--accent); }
+  .pill.active { background: var(--accent); border-color: var(--accent); color: var(--btn-text); }
+  .tools { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .tool {
+    font: inherit;
+    text-align: left;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    padding: 12px 13px;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: start;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .tool:hover { border-color: var(--accent); }
+  .tool.active { border-color: var(--accent); background: var(--active); box-shadow: inset 0 0 0 1px var(--accent); }
+  .tool svg { width: 20px; height: 20px; margin-top: 2px; color: var(--accent); flex: none; }
+  .tool .txt { min-width: 0; }
+  .tool b { display: block; font-size: .9rem; font-weight: 600; }
+  .tool small { display: block; color: var(--muted); font-size: .84rem; line-height: 1.35; margin-top: 3px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 16px; }
+  #drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 32px 20px;
+    border: 2px dashed var(--line);
+    border-radius: 14px;
+    background: var(--input);
+    cursor: pointer;
+    text-align: center;
+    transition: border-color .15s, background .15s;
+    color: var(--muted);
+  }
+  #drop:hover, #drop.over { border-color: var(--accent); background: var(--over); }
+  #drop svg { width: 34px; height: 34px; color: var(--accent); }
+  #drop strong { color: var(--text); font-size: 1.05rem; margin-top: 2px; }
+  #dropHint { font-size: .9rem; }
+  .formats { font-size: .85rem; color: var(--text); opacity: .75; margin-top: 6px; max-width: 52ch; }
+  .privacy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-line);
+    color: var(--accent-2);
+    font-size: .82rem;
+    font-weight: 600;
+  }
+  .privacy svg { width: 15px; height: 15px; }
+  #panel { margin-top: 20px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .row + .row { margin-top: 14px; }
+  #fname { font-weight: 600; word-break: break-all; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  select, input:not([type=file]), button {
+    font: inherit;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--input);
+    color: var(--text);
+    padding: 10px 14px;
+  }
+  input:not([type=file]) { min-width: 0; flex: 1; }
+  button { cursor: pointer; border-color: transparent; background: var(--accent); color: var(--btn-text); font-weight: 600; }
+  .theme-btn { flex: none; background: var(--card); border: 1px solid var(--line); color: var(--text); font-size: .82rem; padding: 7px 12px; white-space: nowrap; }
+  .theme-btn:hover { background: var(--input); }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .5; cursor: wait; }
+  #result { margin-top: 16px; }
+  #result > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-line);
+    color: var(--accent-2);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  #result > a:hover { background: var(--ok-bg-2); }
+  .preview { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-top: 16px; }
+  .preview figure { margin: 0; }
+  .preview img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .preview figcaption { font-size: .8rem; color: var(--muted); margin: 6px 0; }
+  .preview a { font-size: .85rem; color: var(--accent); }
+  .err { color: var(--err); }
+  .info { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .info p { color: var(--muted); font-size: .9rem; margin: 0 0 10px; max-width: 70ch; }
+  .info strong { color: var(--text); }
+  .info details { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 10px 14px; margin-bottom: 8px; }
+  .info summary { cursor: pointer; font-size: .9rem; font-weight: 600; }
+  .info details p { margin: 8px 0 0; }
+  footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: .8rem; }
+
+  /* Responsif */
+  .head { flex-wrap: wrap; }
+  .brand { flex: 1 1 260px; }
+  .theme-btn { margin-left: auto; }
+  @media (max-width: 600px) {
+    body { padding: 22px 14px 32px; }
+    h1 { font-size: 1.5rem; }
+    .sub { font-size: .9rem; }
+    .logo { width: 38px; height: 38px; }
+    .tools { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .tool { padding: 10px 11px; }
+    .card { padding: 14px; border-radius: 14px; }
+    #drop { padding: 24px 14px; }
+    .filters { gap: 6px; }
+    .pill { padding: 6px 11px; font-size: .78rem; }
+    .preview { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+    .row { gap: 8px; }
+    select, input:not([type=file]), button { width: 100%; }
+    .row > button { width: 100%; }
+    #result > a { display: flex; justify-content: center; }
+  }
+  @media (max-width: 360px) {
+    h1 { font-size: 1.3rem; }
+    .tools { grid-template-columns: 1fr; }
+    .theme-btn { width: auto; }
+  }
+  @media (min-width: 900px) {
+    .tools { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    h1 { font-size: 2.1rem; }
+  }
+  @media (hover: none) {
+    button:hover, .tool:hover, .pill:hover { filter: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <!-- panah sirkulasi -->
+        <path d="M6 26a26 26 0 0 1 42-14" fill="none" stroke="#48C9B0" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M48 5l1 7-7-1" fill="none" stroke="#48C9B0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M58 40a26 26 0 0 1-42 14" fill="none" stroke="#FFC107" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M16 61l-1-7 7 1" fill="none" stroke="#FFC107" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- kartu file: DOC biru, PDF coral, JPG mint, MP4 kuning -->
+        <g stroke="#162E44" stroke-width="1.7">
+          <rect x="2" y="20" width="13" height="16" rx="3" fill="#1E88E5"/>
+          <rect x="49" y="20" width="13" height="16" rx="3" fill="#FF6E40"/>
+          <rect x="2" y="40" width="13" height="16" rx="3" fill="#26C6DA"/>
+          <rect x="49" y="40" width="13" height="16" rx="3" fill="#FFC107"/>
+        </g>
+        <g stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none">
+          <path d="M5.5 26h6M5.5 30h6"/>
+          <path d="M52.5 26h6M52.5 30h6"/>
+          <path d="M5.5 46h6M5.5 50h6"/>
+          <path d="M52.5 46h6M52.5 50h6"/>
+        </g>
+
+        <!-- karakter kertas -->
+        <path d="M19 17h19l7 7v27a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4Z" fill="var(--logo-paper)" stroke="#162E44" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M38 17v7h7" fill="none" stroke="#162E44" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- wajah: mata + kacamata -->
+        <circle cx="27.5" cy="31" r="3.2" fill="none" stroke="#162E44" stroke-width="2"/>
+        <circle cx="38.5" cy="31" r="3.2" fill="none" stroke="#162E44" stroke-width="2"/>
+        <path d="M30.7 31h4.6" stroke="#162E44" stroke-width="2"/>
+        <circle cx="27.5" cy="31" r="1.1" fill="#162E44"/>
+        <circle cx="38.5" cy="31" r="1.1" fill="#162E44"/>
+        <!-- senyum -->
+        <path d="M29 38q4 3 8 0" fill="none" stroke="#162E44" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- kertas di tangan: DOC biru & PDF coral -->
+        <rect x="15" y="40" width="9" height="11" rx="1.5" fill="#1E88E5" stroke="#162E44" stroke-width="1.5" transform="rotate(-8 19.5 45.5)"/>
+        <rect x="40" y="40" width="9" height="11" rx="1.5" fill="#FF6E40" stroke="#162E44" stroke-width="1.5" transform="rotate(8 44.5 45.5)"/>
+        <!-- sepatu -->
+        <path d="M23 52h5v-4h5l2 4h4a2 2 0 0 1 2 2v1H21v-1a2 2 0 0 1 2-2Z" fill="#FFC107" stroke="#162E44" stroke-width="1.6" stroke-linejoin="round"/>
+
+        <!-- bintang + tongkat ajaib -->
+        <path d="M56 5l1.1 2.4 2.4 1.1-2.4 1.1L56 12l-1.1-2.4L52.5 8.5l2.4-1.1Z" fill="#FFC107" stroke="#162E44" stroke-width=".7"/>
+        <path d="M9 57l5-5" stroke="#FF6E40" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Ubah Format File</h1>
+        <p class="sub">PDF · Gambar · Audio · Video · Word — diproses langsung di browser tanpa diunggah ke server.</p>
+      </div>
+    </div>
+    <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
+  </header>
+
+  <div class="filters" id="filters" role="group" aria-label="Filter kategori alat"></div>
+  <div class="tools" id="tools"></div>
+
+  <div class="card">
+    <label id="drop" for="file">
+      <input id="file" type="file" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <strong id="dropTitle">Pilih file</strong>
+      <span id="dropHint">atau tarik &amp; lepas ke sini</span>
+      <span class="formats" id="formats"></span>
+      <span class="privacy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Diproses lokal di browser — file tidak diunggah
+      </span>
+    </label>
+
+    <section id="panel" hidden>
+      <div class="row">
+        <span id="fname"></span>
+        <span id="fsize" class="muted"></span>
+      </div>
+      <div class="row" id="opts"></div>
+      <div class="row">
+        <button id="go">Jalankan</button>
+      </div>
+      <p id="status" class="muted" role="status"></p>
+      <div id="result"></div>
+    </section>
+  </div>
+
+  <section class="info" id="privasi">
+    <h2>Tentang Ubah Format File</h2>
+    <p><strong>Ubah Format File</strong> adalah konverter file gratis yang berjalan sepenuhnya di browser.
+    Semua pemrosesan dilakukan oleh perangkat Anda memakai JavaScript dan WebAssembly, sehingga file tidak pernah
+    dikirim ke server: tanpa unggahan, tanpa akun, dan tanpa batas ukuran praktis selain memori perangkat.</p>
+    <h2>Pertanyaan umum</h2>
+    <details>
+      <summary>Apakah file saya diunggah ke server?</summary>
+      <p>Tidak. Tidak ada endpoint unggah di aplikasi ini. Anda bahkan dapat memutus koneksi internet setelah
+      halaman termuat dan konversi PDF, gambar, maupun Word tetap berjalan.</p>
+    </details>
+    <details>
+      <summary>Apa saja format yang didukung?</summary>
+      <p>PDF (gabung, pisah, ambil/hapus halaman, putar, nomor, watermark, kompres, crop, proteksi, buka password,
+      PDF ke JPG), gambar PNG/JPG/WEBP/GIF/BMP ke PDF atau sebaliknya, audio ke WAV, video ke WEBM/MP4,
+      serta Word .docx ke TXT, HTML, dan PDF.</p>
+    </details>
+    <details>
+      <summary>Apakah gratis dan perlu daftar?</summary>
+      <p>Gratis, tanpa akun, dan tanpa batas jumlah konversi.</p>
+    </details>
+  </section>
+
+  <footer>Privasi terjaga: tanpa upload, tanpa akun, tanpa batas ukuran praktis.</footer>
+</main>
+<script>
+const btn = document.getElementById('theme');
+const label = () => btn.textContent = document.documentElement.dataset.theme === 'light' ? '🌙 Gelap' : '☀️ Terang';
+label();
+btn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch {}
+  label();
+};
+</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
