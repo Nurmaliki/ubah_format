@@ -1,0 +1,14 @@
+{
+  "name": "Ubah Format File",
+  "short_name": "Ubah Format",
+  "description": "Konverter PDF, gambar, audio, video, dan Word yang berjalan sepenuhnya di browser.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

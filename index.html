@@ -3,8 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ubah Format File — Gratis, di Browser</title>
-<meta name="description" content="Gabung, pisah, kompres, putar, watermark PDF. Konversi gambar, audio, video, Word. Semua di browser — file tidak diunggah.">
+<title>Ubah Format File Gratis — Konversi PDF, Gambar, Audio, Video & Word</title>
+<meta name="description" content="Ubah format file gratis tanpa upload: gabung, pisah, kompres, crop, putar, watermark, proteksi PDF, konversi gambar, audio, video, dan Word ke PDF. 100% diproses di browser.">
+<link rel="canonical" href="https://ubahformat.vercel.app/">
+<meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Ubah Format File">
+<meta name="keywords" content="ubah format file, konverter pdf online, gabung pdf, kompres pdf, pdf ke jpg, word ke pdf, konversi gambar, konversi audio, konversi video, tanpa upload">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/og.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ubah Format File">
+<meta property="og:locale" content="id_ID">
+<meta property="og:url" content="https://ubahformat.vercel.app/">
+<meta property="og:title" content="Ubah Format File Gratis — Semua Diproses di Browser">
+<meta property="og:description" content="18 alat PDF, gambar, audio, video, dan Word. File tidak pernah diunggah ke server: tanpa akun, tanpa batas ukuran praktis.">
+<meta property="og:image" content="https://ubahformat.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ubah Format File — konverter file yang berjalan sepenuhnya di browser">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ubah Format File Gratis — Semua Diproses di Browser">
+<meta name="twitter:description" content="Gabung, kompres, proteksi PDF dan konversi gambar, audio, video, Word. Tanpa upload, tanpa akun.">
+<meta name="twitter:image" content="https://ubahformat.vercel.app/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Ubah Format File",
+  "url": "https://ubahformat.vercel.app/",
+  "description": "Konverter file gratis yang berjalan sepenuhnya di browser: alat PDF, konversi gambar, audio, video, dan Word tanpa mengunggah file ke server.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any (browser)",
+  "browserRequirements": "JavaScript modern, WebAssembly untuk PDF",
+  "inLanguage": "id",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" },
+  "featureList": [
+    "Gabung PDF", "Pisah PDF", "Ambil halaman", "Hapus halaman", "Putar PDF",
+    "Nomor halaman", "Watermark", "Kompres PDF", "Crop PDF", "Proteksi PDF",
+    "Buka PDF", "PDF ke JPG", "JPG/PNG ke PDF", "Ubah gambar", "Ubah audio",
+    "Ubah video", "Word ke PDF"
+  ],
+  "privacyPolicy": "https://ubahformat.vercel.app/#privasi"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Apakah file saya diunggah ke server?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Tidak. Semua konversi berjalan di browser Anda memakai JavaScript dan WebAssembly. Tidak ada file yang dikirim ke server, tidak perlu akun, dan tidak ada batas ukuran praktis selain memori perangkat." }
+    },
+    {
+      "@type": "Question",
+      "name": "Apa saja format yang didukung?",
+      "acceptedAnswer": { "@type": "Answer", "text": "PDF (gabung, pisah, ambil/hapus halaman, putar, nomor, watermark, kompres, crop, proteksi, buka password, PDF ke JPG), gambar (PNG, JPG, WEBP, GIF, BMP ke PDF atau sebaliknya), audio ke WAV, video ke WEBM/MP4, serta Word (.docx) ke TXT, HTML, dan PDF." }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah gratis dan perlu daftar?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Gratis, tanpa akun, dan tanpa batasan jumlah konversi. Aplikasi dapat dipakai offline setelah halaman dimuat karena semua library disimpan lokal." }
+    }
+  ]
+}
+</script>
 <script>
   // Pasang tema sebelum render agar tidak berkedip.
   try {
@@ -63,7 +131,9 @@
   }
   main { width: 100%; max-width: 880px; margin: 0 auto; }
   .head { display: flex; align-items: flex-start; gap: 16px; }
-  .head > div { min-width: 0; }
+  .brand { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .logo { width: 44px; height: 44px; flex: none; }
+  .brand > div { min-width: 0; }
   h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.02em; }
   .sub { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 14px; }
@@ -176,15 +246,28 @@
   .preview figcaption { font-size: .8rem; color: var(--muted); margin: 6px 0; }
   .preview a { font-size: .85rem; color: var(--accent); }
   .err { color: var(--err); }
+  .info { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .info p { color: var(--muted); font-size: .9rem; margin: 0 0 10px; max-width: 70ch; }
+  .info strong { color: var(--text); }
+  .info details { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 10px 14px; margin-bottom: 8px; }
+  .info summary { cursor: pointer; font-size: .9rem; font-weight: 600; }
+  .info details p { margin: 8px 0 0; }
   footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: .8rem; }
 </style>
 </head>
 <body>
 <main>
   <header class="head">
-    <div>
-      <h1>Ubah Format File</h1>
-      <p class="sub">PDF · Gambar · Audio · Video · Word — diproses langsung di browser tanpa diunggah ke server.</p>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+        <path d="M20 24h22l-4-4M44 40H22l4 4" fill="none" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M14 12h20l8 8v32a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2Z" fill="none" stroke="var(--accent-2)" stroke-width="3" opacity=".5"/>
+      </svg>
+      <div>
+        <h1>Ubah Format File</h1>
+        <p class="sub">PDF · Gambar · Audio · Video · Word — diproses langsung di browser tanpa diunggah ke server.</p>
+      </div>
     </div>
     <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
   </header>
@@ -218,6 +301,29 @@
       <div id="result"></div>
     </section>
   </div>
+
+  <section class="info" id="privasi">
+    <h2>Tentang Ubah Format File</h2>
+    <p><strong>Ubah Format File</strong> adalah konverter file gratis yang berjalan sepenuhnya di browser.
+    Semua pemrosesan dilakukan oleh perangkat Anda memakai JavaScript dan WebAssembly, sehingga file tidak pernah
+    dikirim ke server: tanpa unggahan, tanpa akun, dan tanpa batas ukuran praktis selain memori perangkat.</p>
+    <h2>Pertanyaan umum</h2>
+    <details>
+      <summary>Apakah file saya diunggah ke server?</summary>
+      <p>Tidak. Tidak ada endpoint unggah di aplikasi ini. Anda bahkan dapat memutus koneksi internet setelah
+      halaman termuat dan konversi PDF, gambar, maupun Word tetap berjalan.</p>
+    </details>
+    <details>
+      <summary>Apa saja format yang didukung?</summary>
+      <p>PDF (gabung, pisah, ambil/hapus halaman, putar, nomor, watermark, kompres, crop, proteksi, buka password,
+      PDF ke JPG), gambar PNG/JPG/WEBP/GIF/BMP ke PDF atau sebaliknya, audio ke WAV, video ke WEBM/MP4,
+      serta Word .docx ke TXT, HTML, dan PDF.</p>
+    </details>
+    <details>
+      <summary>Apakah gratis dan perlu daftar?</summary>
+      <p>Gratis, tanpa akun, dan tanpa batas jumlah konversi.</p>
+    </details>
+  </section>
 
   <footer>Privasi terjaga: tanpa upload, tanpa akun, tanpa batas ukuran praktis.</footer>
 </main>
