@@ -60,7 +60,7 @@
   main { width: 100%; max-width: 880px; margin: 0 auto; }
   .head { display: flex; align-items: flex-start; gap: 16px; }
   .brand { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-  .logo { width: 44px; height: 44px; flex: none; border-radius: 10px; object-fit: contain; background: var(--logo-paper); }
+  .logo { width: 64px; height: 64px; flex: none; border-radius: 12px; object-fit: contain; background: var(--logo-paper); }
   .brand > div { min-width: 0; }
   h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.02em; }
   .sub { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
@@ -205,7 +205,7 @@ footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: .
     body { padding: 22px 14px 32px; }
     h1 { font-size: 1.5rem; }
     .sub { font-size: .9rem; }
-    .logo { width: 38px; height: 38px; }
+    .logo { width: 52px; height: 52px; }
     .tools { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
     .tool { padding: 10px 11px; }
     .card { padding: 14px; border-radius: 14px; }
