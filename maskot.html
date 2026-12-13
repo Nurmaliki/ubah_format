@@ -20,7 +20,7 @@
             -webkit-tap-highlight-color: transparent;
         }
         /* Tinggi 100% supaya pas di iframe maupun fullscreen */
-        html, body { height: 100%; background: transparent; }
+        html, body { height: 100%; background: transparent !important; color-scheme: normal; }
         #canvas-container {
             width: 100%;
             height: 100%;
@@ -30,36 +30,6 @@
         #canvas-container:active {
             cursor: grabbing;
         }
-        .ui-bar {
-            position: fixed;
-            bottom: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px;
-            border-radius: 14px;
-            background: rgba(255, 255, 255, .82);
-            border: 1px solid #E0E6ED;
-            box-shadow: 0 8px 24px rgba(22, 46, 68, .18);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }
-        .ui-bar button { border: 0; cursor: pointer; font: inherit; }
-        .btn-icon {
-            display: grid;
-            place-items: center;
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: #EEF2F7;
-            color: #162E44;
-        }
-        .btn-icon:hover { background: #E0E6ED; }
-        .btn-icon svg { width: 19px; height: 19px; }
-        .hidden-icon { display: none; }
     </style>
 </head>
 <body>
@@ -67,14 +37,6 @@
     <!-- Container Canvas 3D -->
     <div id="canvas-container"></div>
 
-    <!-- Kontrol UI Minimalis di Pojok Bawah -->
-    <div class="ui-bar">
-        <button id="btn-reset" class="btn-icon" title="Reset Posisi Kamera" aria-label="Reset posisi kamera">
-            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-        </button>
-    </div>
 
     <script>
         // Konfigurasi Warna Desain Sesuai Logo
@@ -92,7 +54,7 @@
             paperSide: 0xDCE6F2,
             cheek: 0xFF9AA2,
             bgLight: 0xF5F7FA,
-            bgDark: 0x0F172A,
+            bgDark: 0x0D1724,
             shadowLight: 0xD8E2EE,
             shadowDark: 0x060913
         };
@@ -781,13 +743,12 @@
             const container = document.getElementById('canvas-container');
 
             scene = new THREE.Scene();
-            scene.background = null;
+            scene.background = new THREE.Color(isDarkMode ? PALETTE.bgDark : PALETTE.bgLight);
 
             camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
             camera.position.set(0, 0.25, 7.6);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setClearColor(0x000000, 0);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
             renderer.setSize(container.clientWidth, container.clientHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.outputEncoding = THREE.sRGBEncoding;
@@ -833,11 +794,6 @@
             // Event Listeners UI & Resize
             window.addEventListener('resize', onWindowResize);
 
-            document.getElementById('btn-reset').addEventListener('click', () => {
-                camera.position.set(0, 0.25, 7.6);
-                controls.target.set(0, 0, 0);
-                controls.update();
-            });
 
             // Klik pada maskot (logo) memicu efek sihir
             renderer.domElement.addEventListener('click', triggerMagicBurst);
@@ -846,6 +802,7 @@
         function setTheme(dark) {
             isDarkMode = !!dark;
             document.body.dataset.dark = isDarkMode ? '1' : '';
+            if (typeof scene !== 'undefined' && scene) scene.background = new THREE.Color(isDarkMode ? PALETTE.bgDark : PALETTE.bgLight);
         }
         // Ikuti tema halaman induk
         (function () {
