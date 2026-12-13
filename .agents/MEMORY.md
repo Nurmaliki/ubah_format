@@ -6,3 +6,4 @@
 - **[2026-12-13] Test:** `python3 -m http.server 8931` + Playwright di /tmp/uf_pw (harness: test.mjs, tools.mjs, docs.mjs, live3.mjs). Test `node lib.test.mjs` untuk helper.
 - **[2026-12-13] Batas:** Office→PDF hanya Word (teks/polos), audio hanya WAV, video butuh encoder MediaRecorder.
 - **[2026-12-13] UI:** kartu alat punya `data-id`, ikon di konstanta `ICONS` (app.js), filter pil `#filters` dengan state `filter` dan `tool.cat` (all/pdf/img/av/doc); badge privasi + `#formats` ada di dalam `#drop`.
+- **[2026-12-13] Guard:** `matchesAccept()` menolak file yang tak cocok accept (drag&drop juga), `#go` dinonaktifkan; filter pil pakai `aria-pressed` + `role="group"` (bukan tablist palsu).
