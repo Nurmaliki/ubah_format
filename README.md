@@ -7,8 +7,8 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **Video**: → WebM / MP4 (MediaRecorder)
 - **PDF**: → PNG per halaman
 - **Word (.docx)**: → TXT / HTML / PDF (teks, heading, daftar; gambar tidak ikut)
-- **Alat PDF**: editor PDF interaktif (tempel teks, gambar/tanda tangan, whiteout, coret, susun ·
-  duplikat · hapus · sisip halaman), gabung, pisah per halaman, ambil halaman, hapus halaman, susun/duplikat halaman
+- **Alat PDF**: editor PDF interaktif (tempel teks, gambar/tanda tangan, whiteout, coret, putar halaman,
+  zoom 50–150%, ketebalan coret, undo, susun · duplikat · hapus · sisip halaman), gabung, pisah per halaman, ambil halaman, hapus halaman, susun/duplikat halaman
   (mis. `3,1,2` atau `1,1,2`), N-up 2/4 halaman per lembar (kertas A4/Letter/A3, lanskap atau potret,
   halaman landscape otomatis diputar,
   jarak Rapat/Sedang/Lega), booklet lipat (urutan cetak 2 sisi),

@@ -122,6 +122,7 @@ let edHandlers = null;
 let edRepaint = null;
 let edRebuild = null;
 let edToPdf = null;
+let edHist = [];
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 function kindOf(file) {
@@ -212,6 +213,7 @@ function resetUI() {
   edMode = 'select';
   edSel = null;
   edActive = 0;
+  edHist = [];
   opts.innerHTML = '';
   input.value = '';
   input.accept = tool.accept;
@@ -352,9 +354,9 @@ function edPlace(el) {
   n.style.height = `${el.h * edScale}px`;
 }
 
-async function renderOne(doc, i, scale) {
+async function renderOne(doc, i, scale, extraRot = 0) {
   const page = await doc.getPage(i + 1);
-  const vp = page.getViewport({ scale });
+  const vp = page.getViewport({ scale, rotation: page.rotate + extraRot });
   const c = document.createElement('canvas');
   c.width = vp.width;
   c.height = vp.height;
@@ -411,7 +413,7 @@ async function buildEditor(file) {
   epages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const v = (await doc.getPage(i)).view;
-    epages.push({ id: `pg${++edSeq}`, src: i - 1, size: [v[2] - v[0], v[3] - v[1]] });
+    epages.push({ id: `pg${++edSeq}`, src: i - 1, size: [v[2] - v[0], v[3] - v[1]], rot: 0 });
   }
   edActive = 0;
 
@@ -436,6 +438,44 @@ async function buildEditor(file) {
   const sizeSel = document.createElement('select');
   for (const [l, v] of SIZES_TEXT) sizeSel.append(new Option(l, v));
   sizeSel.title = 'Ukuran teks';
+
+  const inkSel = document.createElement('select');
+  for (const [l, v] of [['Tipis', '1.2'], ['Sedang', '2'], ['Tebal', '4']]) inkSel.append(new Option(l, v));
+  inkSel.title = 'Ketebalan coret';
+
+  const zoomSel = document.createElement('select');
+  zoomSel.title = 'Zoom';
+  for (const z of [0.5, 0.7, 1, 1.5]) zoomSel.append(new Option(`${z * 100}%`, String(z)));
+  zoomSel.value = String(edScale);
+  zoomSel.onchange = () => { edScale = +zoomSel.value; paint(); };
+
+  const undoBtn = document.createElement('button');
+  undoBtn.type = 'button';
+  undoBtn.textContent = '↶ Urungkan';
+  undoBtn.onclick = () => undo();
+
+  const rotBtn = document.createElement('button');
+  rotBtn.type = 'button';
+  rotBtn.textContent = '↻ 90°';
+  rotBtn.title = 'Putar halaman aktif';
+  rotBtn.onclick = () => {
+    const p = epages[edActive];
+    if (!p) return;
+    mark();
+    // Display coordinates turn a quarter turn with the page: (dx, dy) -> (dy, oldW - dx).
+    const oldW = p.rot % 180 ? p.size[1] : p.size[0];
+    p.rot = (p.rot + 90) % 360;
+    for (const el of elements) {
+      if (el.page !== p.id) continue;
+      const { x, y, w, h } = el;
+      el.x = y;
+      el.y = oldW - x - w;
+      el.w = h;
+      el.h = w;
+      if (el.points) el.points = el.points.map(([px, py]) => [py, oldW - px]);
+    }
+    paint();
+  };
 
   const fileIn = document.createElement('input');
   fileIn.type = 'file';
@@ -480,17 +520,38 @@ async function buildEditor(file) {
   del.textContent = 'Hapus elemen';
   del.onclick = () => {
     if (!edSel) return;
+    mark();
     elements = elements.filter((x) => x !== edSel);
     edSel = null;
     paintEls();
   };
-  bar.append(...Object.values(btns), del, sizeSel, fileIn);
+  bar.append(...Object.values(btns), del, sizeSel, inkSel, zoomSel, rotBtn, undoBtn, fileIn);
   box.append(bar, body, pad);
   opts.append(box);
+
+  /** Snapshot the editor so `undo` can restore it. Shallow clone; ink point lists are copied. */
+  const mark = () => {
+    edHist.push({
+      epages: epages.map((p) => ({ ...p })),
+      elements: elements.map((e) => ({ ...e, points: e.points?.map((p) => [...p]) })),
+    });
+    if (edHist.length > 50) edHist.shift();
+  };
+  const undo = () => {
+    const s = edHist.pop();
+    if (!s) return;
+    epages = s.epages;
+    elements = s.elements;
+    edSel = null;
+    edActive = clamp(edActive, 0, epages.length - 1);
+    paint();
+  };
 
   const sync = () => {
     for (const [mode, b] of Object.entries(btns)) b.classList.toggle('on', mode === edMode);
     del.disabled = !edSel;
+    undoBtn.disabled = !edHist.length;
+    rotBtn.disabled = !epages[edActive];
     layer.classList.toggle('draw', edMode !== 'select');
   };
 
@@ -522,7 +583,7 @@ async function buildEditor(file) {
     return el;
   };
   const addImage = (bytes, nw, nh) => {
-    const [W, H] = epages[edActive].size;
+    const [W, H] = dSize(epages[edActive]);
     const w = Math.min(W * 0.4, nw);
     const h = (nh / nw) * w;
     addTo({ page: epages[edActive].id, type: 'img', x: (W - w) / 2, y: (H - h) / 2, w, h, bytes });
@@ -560,7 +621,7 @@ async function buildEditor(file) {
       c.width = Math.max(1, Math.round(el.w * edScale));
       c.height = Math.max(1, Math.round(el.h * edScale));
       const cx = c.getContext('2d');
-      cx.lineWidth = Math.max(1, 2 * edScale);
+      cx.lineWidth = Math.max(1, (el.th ?? 2) * edScale);
       cx.lineCap = 'round';
       cx.strokeStyle = '#111827';
       cx.beginPath();
@@ -623,7 +684,7 @@ async function buildEditor(file) {
       const row = document.createElement('div');
       row.className = 'thumb-btns';
       for (const [label, title, fn] of [
-        ['⧉', 'Duplikat', () => epages.splice(i + 1, 0, { id: `pg${++edSeq}`, src: p.src, size: p.size })],
+        ['⧉', 'Duplikat', () => epages.splice(i + 1, 0, { id: `pg${++edSeq}`, src: p.src, size: p.size, rot: p.rot })],
         ['✕', 'Hapus', () => {
           elements = elements.filter((e) => e.page !== p.id);
           epages.splice(i, 1);
@@ -633,7 +694,7 @@ async function buildEditor(file) {
         b.type = 'button';
         b.textContent = label;
         b.title = title;
-        b.onclick = (ev) => { ev.stopPropagation(); fn(); paint(); };
+        b.onclick = (ev) => { ev.stopPropagation(); mark(); fn(); paint(); };
         row.append(b);
       }
       fig.append(im, cap, row);
@@ -645,22 +706,26 @@ async function buildEditor(file) {
     add.className = 'ed-add';
     add.textContent = '+ halaman kosong';
     add.onclick = () => {
-      const [W, H] = epages[edActive].size;
-      epages.splice(edActive + 1, 0, { id: `pg${++edSeq}`, src: null, size: [W, H] });
+      const [W, H] = dSize(epages[edActive]);
+      mark();
+      epages.splice(edActive + 1, 0, { id: `pg${++edSeq}`, src: null, size: [W, H], rot: 0 });
       edActive += 1;
       paint();
     };
     rail.append(add);
   };
 
+  /** Displayed page size: a quarter turn swaps width and height. */
+  const dSize = (p) => (p.rot % 180 ? [p.size[1], p.size[0]] : p.size);
+
   const paintStage = async () => {
     const pg = epages[edActive];
     if (!pg) return;
-    edPageSize = pg.size;
-    canvas.style.width = `${Math.round(pg.size[0] * edScale)}px`;
-    canvas.style.height = `${Math.round(pg.size[1] * edScale)}px`;
+    edPageSize = dSize(pg);
+    canvas.style.width = `${Math.round(edPageSize[0] * edScale)}px`;
+    canvas.style.height = `${Math.round(edPageSize[1] * edScale)}px`;
     const nodes = [];
-    if (pg.src != null) nodes.push(await renderOne(doc, pg.src, 1.5));
+    if (pg.src != null) nodes.push(await renderOne(doc, pg.src, 1.5, pg.rot));
     nodes.push(layer);
     canvas.replaceChildren(...nodes);
     paintEls();
@@ -675,6 +740,7 @@ async function buildEditor(file) {
   // Drawing on empty stage space (text / whiteout / ink).
   layer.addEventListener('pointerdown', (e) => {
     if (edMode === 'select' || e.target.closest('.ed-el')) return;
+    mark();
     const [x, y] = toPdf(e);
     if (edMode === 'text') {
       const size = +sizeSel.value;
@@ -693,7 +759,7 @@ async function buildEditor(file) {
     }
     const el = edMode === 'rect'
       ? { page: epages[edActive].id, type: 'rect', x, y, w: 0, h: 0 }
-      : { page: epages[edActive].id, type: 'ink', x, y, w: 0, h: 0, points: [[x, y]] };
+      : { page: epages[edActive].id, type: 'ink', x, y, w: 0, h: 0, th: +inkSel.value, points: [[x, y]] };
     el.id = `el${++edSeq}`;
     elements.push(el);
     edSel = el;
@@ -745,7 +811,7 @@ async function buildEditor(file) {
 
 /** Flatten the editor state into a new PDF: copy pages verbatim, then draw elements on top. */
 async function exportEditor(file) {
-  const { PDFDocument, StandardFonts, rgb } = await pdflib();
+  const { PDFDocument, StandardFonts, rgb, degrees } = await pdflib();
   const src = await loadPdf(file);
   const out = await PDFDocument.create();
   const font = await out.embedFont(StandardFonts.Helvetica);
@@ -755,26 +821,49 @@ async function exportEditor(file) {
     if (p.src == null) out.addPage(p.size);
     else out.addPage((await out.copyPages(src, [p.src]))[0]);
   }
+  epages.forEach((p, i) => { if (p.rot) out.getPage(i).setRotation(degrees(p.rot)); });
+
+  // Elements live in displayed coordinates; map them back into the unrotated page box.
+  const invPt = (p, x, y) => {
+    const [W, H] = p.size;
+    if (!p.rot) return [x, y];
+    if (p.rot === 90) return [W - y, x];
+    if (p.rot === 180) return [W - x, H - y];
+    return [y, H - x];
+  };
+  const invRect = (p, e) => {
+    const [W, H] = p.size;
+    if (!p.rot) return e;
+    if (p.rot === 90) return { x: W - e.y - e.h, y: e.x, w: e.h, h: e.w };
+    if (p.rot === 180) return { x: W - e.x - e.w, y: H - e.y - e.h, w: e.w, h: e.h };
+    return { x: e.y, y: H - e.x - e.w, w: e.h, h: e.w };
+  };
+
   const cache = new Map();
   const index = new Map(epages.map((p, i) => [p.id, i]));
   for (const el of elements) {
     const page = out.getPage(index.get(el.page) ?? -1);
     if (!page) continue;
+    const p = epages[index.get(el.page)];
     if (el.type === 'text') {
       if (!el.text.trim()) continue;
-      page.drawText(el.text, { x: el.x, y: el.y, size: el.size, font, color: rgb(0.06, 0.1, 0.2) });
+      const [tx, ty] = invPt(p, el.x, el.y);
+      page.drawText(el.text, { x: tx, y: ty, size: el.size, font, color: rgb(0.06, 0.1, 0.2) });
     } else if (el.type === 'rect') {
-      page.drawRectangle({ x: el.x, y: el.y, width: el.w, height: el.h, color: rgb(1, 1, 1) });
+      const g = invRect(p, el);
+      page.drawRectangle({ x: g.x, y: g.y, width: g.w, height: g.h, color: rgb(1, 1, 1) });
     } else if (el.type === 'img') {
       if (!cache.has(el.bytes)) cache.set(el.bytes, await out.embedPng(el.bytes));
-      page.drawImage(cache.get(el.bytes), { x: el.x, y: el.y, width: el.w, height: el.h });
+      const g = invRect(p, el);
+      page.drawImage(cache.get(el.bytes), { x: g.x, y: g.y, width: g.w, height: g.h });
     } else {
-      el.points.forEach((pt, i) => {
+      const pts = el.points.map(([px, py]) => invPt(p, px, py));
+      pts.forEach((pt, i) => {
         if (!i) return;
         page.drawLine({
-          start: { x: el.points[i - 1][0], y: el.points[i - 1][1] },
+          start: { x: pts[i - 1][0], y: pts[i - 1][1] },
           end: { x: pt[0], y: pt[1] },
-          thickness: 2,
+          thickness: el.th ?? 2,
           color: rgb(0.06, 0.1, 0.2),
         });
       });
@@ -806,6 +895,7 @@ function chooseFiles(list) {
   elements = [];
   edSel = null;
   edMode = 'select';
+  edHist = [];
   panel.hidden = false;
   fname.textContent = picked.length > 1 ? `${picked.length} file` : picked[0].name;
   fsize.textContent = formatBytes(picked.reduce((s, f) => s + f.size, 0));
