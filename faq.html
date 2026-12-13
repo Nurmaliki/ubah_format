@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ — Ubah Format File</title>
+<meta name="description" content="Pertanyaan umum tentang konverter Ubah Format File: privasi tanpa upload, format yang didukung, kompres PDF, ekspor MP4, Word ke PDF, dan PDF berpassword.">
+<link rel="canonical" href="https://ubahformat.vercel.app/faq">
+<meta name="theme-color" content="#0d1724" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Ubah Format File">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/logo.png" type="image/png" sizes="384x384">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ubah Format File">
+<meta property="og:locale" content="id_ID">
+<meta property="og:url" content="https://ubahformat.vercel.app/faq">
+<meta property="og:title" content="FAQ — Ubah Format File">
+<meta property="og:description" content="Pertanyaan umum tentang konverter Ubah Format File: privasi tanpa upload, format yang didukung, kompres PDF, ekspor MP4, Word ke PDF, dan PDF berpassword.">
+<meta property="og:image" content="https://ubahformat.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FAQ — Ubah Format File">
+<meta name="twitter:description" content="Pertanyaan umum tentang konverter Ubah Format File: privasi tanpa upload, format yang didukung, kompres PDF, ekspor MP4, Word ke PDF, dan PDF berpassword.">
+<meta name="twitter:image" content="https://ubahformat.vercel.app/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Apakah file saya diunggah ke server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tidak. Tidak ada endpoint unggah di aplikasi ini. Semua konversi berjalan di browser memakai JavaScript dan WebAssembly. Anda bahkan dapat memutus koneksi internet setelah halaman termuat dan konversi PDF, gambar, maupun Word tetap berjalan."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Apa saja format yang didukung?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "PDF (gabung, pisah, ambil/hapus halaman, putar, nomor, watermark, kompres, crop, proteksi, buka password, PDF ke JPG), gambar PNG/JPG/WEBP/GIF/BMP ke PDF atau sebaliknya, audio ke WAV, video ke WEBM/MP4, serta Word .docx ke TXT, HTML, dan PDF."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah gratis dan perlu daftar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Gratis, tanpa akun, dan tanpa batas jumlah konversi. Tidak ada watermark paksa atau batas ukuran buatan selain memori perangkat."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah bisa dipakai offline?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Bisa, setelah halaman termuat. Semua library disimpan lokal di situs (folder vendor/), jadi tab yang sudah terbuka tetap bisa mengonversi tanpa internet."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Kenapa kompres PDF hasilnya masih besar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Kompres di sini melakukan rasterisasi halaman menjadi JPEG lalu menyusun ulang PDF. Hasilnya paling terasa pada PDF hasil scan atau banyak gambar; PDF berisi teks tajam bisa justru membesar, jadi pilih kualitas 0.5 atau 0.35."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Kenapa ekspor MP4 gagal?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Browser tidak menyediakan encoder H.264. Chrome/Edge umumnya mendukung; Firefox sering hanya mendukung WEBM. Pilih target WEBM bila MP4 ditolak."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Kenapa Word saya tidak terbaca?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Hanya format .docx (bukan .doc lama atau file terproteksi). Yang diambil adalah teks, heading, dan daftar — gambar dan tabel tidak ikut."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah PDF berpassword bisa dibuka?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Bisa, selama Anda tahu passwordnya. Alat 'Buka PDF' meminta password lalu menyimpan salinan tanpa proteksi. Alat 'Proteksi PDF' menambahkan password baru."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah nomor halaman bertumpuk watermark?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tidak otomatis menghindar. Nomor ditulis di tengah bawah pada margin 18pt; watermark diagonal dengan opasitas rendah, jadi keduanya tetap terbaca."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah file saya bisa bocor?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tidak ada file yang keluar dari perangkat. Satu-satunya data tersimpan adalah preferensi tema gelap/terang di localStorage."
+      }
+    }
+  ]
+}
+</script>
+<script>
+  // Pasang tema sebelum render agar tidak berkedip.
+  try {
+    var t = localStorage.getItem('theme');
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+  <header class="head">
+    <div class="brand">
+      <img class="logo" src="/logo.png" width="44" height="44" alt="Logo Ubah Format File" fetchpriority="high">
+      <div>
+        <h1>Ubah Format File</h1>
+        <p class="sub">PDF · Gambar · Audio · Video · Word — diproses langsung di browser tanpa diunggah ke server.</p>
+      </div>
+    </div>
+    <nav class="topnav" aria-label="Navigasi utama">
+      <a href="/">Alat</a>
+      <a href="/tentang">Tentang</a>
+      <a href="/faq" aria-current="page">FAQ</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
+  </header>
+  <section class="page info">
+    <h2>Pertanyaan umum</h2>
+      <details>
+        <summary>Apakah file saya diunggah ke server?</summary>
+        <p>Tidak. Tidak ada endpoint unggah di aplikasi ini. Semua konversi berjalan di browser memakai JavaScript dan WebAssembly. Anda bahkan dapat memutus koneksi internet setelah halaman termuat dan konversi PDF, gambar, maupun Word tetap berjalan.</p>
+      </details>
+      <details>
+        <summary>Apa saja format yang didukung?</summary>
+        <p>PDF (gabung, pisah, ambil/hapus halaman, putar, nomor, watermark, kompres, crop, proteksi, buka password, PDF ke JPG), gambar PNG/JPG/WEBP/GIF/BMP ke PDF atau sebaliknya, audio ke WAV, video ke WEBM/MP4, serta Word .docx ke TXT, HTML, dan PDF.</p>
+      </details>
+      <details>
+        <summary>Apakah gratis dan perlu daftar?</summary>
+        <p>Gratis, tanpa akun, dan tanpa batas jumlah konversi. Tidak ada watermark paksa atau batas ukuran buatan selain memori perangkat.</p>
+      </details>
+      <details>
+        <summary>Apakah bisa dipakai offline?</summary>
+        <p>Bisa, setelah halaman termuat. Semua library disimpan lokal di situs (folder vendor/), jadi tab yang sudah terbuka tetap bisa mengonversi tanpa internet.</p>
+      </details>
+      <details>
+        <summary>Kenapa kompres PDF hasilnya masih besar?</summary>
+        <p>Kompres di sini melakukan rasterisasi halaman menjadi JPEG lalu menyusun ulang PDF. Hasilnya paling terasa pada PDF hasil scan atau banyak gambar; PDF berisi teks tajam bisa justru membesar, jadi pilih kualitas 0.5 atau 0.35.</p>
+      </details>
+      <details>
+        <summary>Kenapa ekspor MP4 gagal?</summary>
+        <p>Browser tidak menyediakan encoder H.264. Chrome/Edge umumnya mendukung; Firefox sering hanya mendukung WEBM. Pilih target WEBM bila MP4 ditolak.</p>
+      </details>
+      <details>
+        <summary>Kenapa Word saya tidak terbaca?</summary>
+        <p>Hanya format .docx (bukan .doc lama atau file terproteksi). Yang diambil adalah teks, heading, dan daftar — gambar dan tabel tidak ikut.</p>
+      </details>
+      <details>
+        <summary>Apakah PDF berpassword bisa dibuka?</summary>
+        <p>Bisa, selama Anda tahu passwordnya. Alat 'Buka PDF' meminta password lalu menyimpan salinan tanpa proteksi. Alat 'Proteksi PDF' menambahkan password baru.</p>
+      </details>
+      <details>
+        <summary>Apakah nomor halaman bertumpuk watermark?</summary>
+        <p>Tidak otomatis menghindar. Nomor ditulis di tengah bawah pada margin 18pt; watermark diagonal dengan opasitas rendah, jadi keduanya tetap terbaca.</p>
+      </details>
+      <details>
+        <summary>Apakah file saya bisa bocor?</summary>
+        <p>Tidak ada file yang keluar dari perangkat. Satu-satunya data tersimpan adalah preferensi tema gelap/terang di localStorage.</p>
+      </details>
+    <a class="back" href="/">← Kembali ke alat</a>
+  </section>
+  <footer>Privasi terjaga: tanpa upload, tanpa akun, tanpa batas ukuran praktis.</footer>
+</main>
+<script>
+const btn = document.getElementById('theme');
+const label = () => btn.textContent = document.documentElement.dataset.theme === 'light' ? '🌙 Gelap' : '☀️ Terang';
+label();
+btn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch {}
+  label();
+};
+</script>
+</body>
+</html>

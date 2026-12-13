@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tentang — Ubah Format File</title>
+<meta name="description" content="Tentang Ubah Format File: konverter file gratis yang berjalan sepenuhnya di browser. Tanpa unggahan, tanpa akun, gratis, dan dapat dipakai offline setelah dimuat.">
+<link rel="canonical" href="https://ubahformat.vercel.app/tentang">
+<meta name="theme-color" content="#0d1724" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Ubah Format File">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/logo.png" type="image/png" sizes="384x384">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ubah Format File">
+<meta property="og:locale" content="id_ID">
+<meta property="og:url" content="https://ubahformat.vercel.app/tentang">
+<meta property="og:title" content="Tentang Ubah Format File — Konverter yang Berjalan di Browser">
+<meta property="og:description" content="Tentang Ubah Format File: konverter file gratis yang berjalan sepenuhnya di browser. Tanpa unggahan, tanpa akun, gratis, dan dapat dipakai offline setelah dimuat.">
+<meta property="og:image" content="https://ubahformat.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tentang Ubah Format File — Konverter yang Berjalan di Browser">
+<meta name="twitter:description" content="Tentang Ubah Format File: konverter file gratis yang berjalan sepenuhnya di browser. Tanpa unggahan, tanpa akun, gratis, dan dapat dipakai offline setelah dimuat.">
+<meta name="twitter:image" content="https://ubahformat.vercel.app/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  "name": "Tentang Ubah Format File",
+  "url": "https://ubahformat.vercel.app/tentang",
+  "inLanguage": "id"
+}
+</script>
+<script>
+  // Pasang tema sebelum render agar tidak berkedip.
+  try {
+    var t = localStorage.getItem('theme');
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+  <header class="head">
+    <div class="brand">
+      <img class="logo" src="/logo.png" width="44" height="44" alt="Logo Ubah Format File" fetchpriority="high">
+      <div>
+        <h1>Ubah Format File</h1>
+        <p class="sub">PDF · Gambar · Audio · Video · Word — diproses langsung di browser tanpa diunggah ke server.</p>
+      </div>
+    </div>
+    <nav class="topnav" aria-label="Navigasi utama">
+      <a href="/">Alat</a>
+      <a href="/tentang" aria-current="page">Tentang</a>
+      <a href="/faq">FAQ</a>
+    </nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
+  </header>
+  <section class="page">
+    <div class="card">
+      <h2>Apa itu Ubah Format File?</h2>
+      <p><strong>Ubah Format File</strong> adalah konverter file gratis yang berjalan sepenuhnya di browser Anda.
+      Tidak ada file yang dikirim ke server: semua pemrosesan dilakukan oleh perangkat Anda memakai JavaScript dan
+      WebAssembly.</p>
+      <p>Karena tidak ada unggahan, konversi tetap berjalan meski koneksi internet diputus setelah halaman dimuat.
+      Semua library (pdf.js, pdf-lib, fflate) disimpan lokal di situs ini.</p>
+    </div>
+
+    <div class="card">
+      <h2>Privasi</h2>
+      <p>Kami tidak menyimpan, melihat, atau meneruskan file Anda. Aplikasi tidak punya endpoint unggah, tidak memakai
+      akun, dan tidak memasang pelacak iklan. Satu-satunya data yang disimpan di perangkat adalah preferensi tema
+      (gelap/terang) di <code>localStorage</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2>18 alat yang tersedia</h2>
+      <ul>
+        <li><strong>PDF</strong>: gabung, pisah per halaman, ambil/hapus halaman, putar 90/180/270°, nomor halaman,
+        watermark teks, kompres (rasterisasi), crop margin, proteksi password, buka password, PDF → JPG.</li>
+        <li><strong>Gambar</strong>: JPG/PNG → PDF (gabung), ubah ke PNG/JPG/WEBP/PDF, PDF → JPG.</li>
+        <li><strong>Audio &amp; video</strong>: any audio → WAV, video → WEBM/MP4.</li>
+        <li><strong>Dokumen</strong>: Word (.docx) → TXT, HTML, atau PDF.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Batasan</h2>
+      <ul>
+        <li>Konversi berat (video panjang, PDF ratusan halaman) dibatasi memori perangkat.</li>
+        <li>Ekspor MP4 bergantung pada encoder browser; Firefox tanpa encoder H.264 akan menolak.</li>
+        <li>Word hanya mendukung .docx dan mengambil teks/heading/daftar — gambar dan tabel tidak ikut.</li>
+        <li>PDF ↔ Office dan OCR yang akurat membutuhkan server, jadi belum tersedia.</li>
+      </ul>
+    </div>
+
+    <a class="back" href="/">← Kembali ke alat</a>
+  </section>
+  <footer>Privasi terjaga: tanpa upload, tanpa akun, tanpa batas ukuran praktis.</footer>
+</main>
+<script>
+const btn = document.getElementById('theme');
+const label = () => btn.textContent = document.documentElement.dataset.theme === 'light' ? '🌙 Gelap' : '☀️ Terang';
+label();
+btn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch {}
+  label();
+};
+</script>
+</body>
+</html>
