@@ -59,6 +59,9 @@ const ICONS = {
 };
 
 const POS_OPTS = [['Kiri bawah', 'bl'], ['Kanan bawah', 'br'], ['Kiri atas', 'tl'], ['Kanan atas', 'tr']];
+/** Landscape sheet sizes in pt, keyed by the `paper` option value. */
+const PAPERS = { a4: [841.89, 595.28], letter: [792, 612], a3: [1190.55, 841.89] };
+const PAPER_OPTS = [['A4', 'a4'], ['Letter', 'letter'], ['A3', 'a3']];
 const SIZES_SIGN = [['Kecil', '90'], ['Sedang', '140'], ['Besar', '200']];
 const SIZES_TEXT = [['Kecil', '12'], ['Sedang', '18'], ['Besar', '28']];
 
@@ -70,8 +73,8 @@ const TOOLS = [
   { id: 'extract', cat: 'pdf', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
   { id: 'remove', cat: 'pdf', label: 'Hapus halaman', hint: 'range dibuang', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
   { id: 'urut', cat: 'pdf', label: 'Susun halaman', hint: 'geser · hapus · duplikat', accept: PDF_T, opts: [['order', 'text', 'Urutan', 'mis. 3,1,2']] },
-  { id: 'nup', cat: 'pdf', label: 'N-up per lembar', hint: '2 / 4 halaman per A4', accept: PDF_T, opts: [['n', 'select', 'Per lembar', ['2', '4']], ['pad', 'select', 'Jarak', [['Rapat', '8'], ['Sedang', '14'], ['Lega', '24']]]] },
-  { id: 'booklet', cat: 'pdf', label: 'Booklet lipat', hint: 'urutan cetak 2 sisi', accept: PDF_T },
+  { id: 'nup', cat: 'pdf', label: 'N-up per lembar', hint: '2 / 4 halaman per lembar', accept: PDF_T, opts: [['n', 'select', 'Per lembar', ['2', '4']], ['paper', 'select', 'Kertas', PAPER_OPTS], ['pad', 'select', 'Jarak', [['Rapat', '8'], ['Sedang', '14'], ['Lega', '24']]]] },
+  { id: 'booklet', cat: 'pdf', label: 'Booklet lipat', hint: 'urutan cetak 2 sisi', accept: PDF_T, opts: [['paper', 'select', 'Kertas', PAPER_OPTS]] },
   { id: 'tanda', cat: 'pdf', label: 'Tanda tangan', hint: 'gambar lalu tempel', accept: PDF_T, opts: [['hal', 'text', 'Halaman', 'kosong = terakhir'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Lebar (pt)', SIZES_SIGN]] },
   { id: 'teks', cat: 'pdf', label: 'Tambah teks', hint: 'cap teks di halaman', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. DISETUJUI'], ['hal', 'text', 'Halaman', 'kosong = semua'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Ukuran', SIZES_TEXT]] },
   { id: 'kosong', cat: 'pdf', label: 'Halaman kosong', hint: 'sisip · buang kosong', accept: PDF_T, opts: [['mode', 'select', 'Aksi', [['Sisipkan kosong', 'add'], ['Buang halaman kosong', 'del']]], ['at', 'text', 'Setelah halaman', 'mis. 3 · kosong = akhir'], ['n', 'select', 'Jumlah', ['1', '2', '3']], ['size', 'select', 'Ukuran', [['Seukuran tetangga', 'same'], ['A4', 'a4']]]] },
@@ -720,7 +723,7 @@ async function pdfTool(id, files, read) {
     }
     return {
       name: `${first}-${id === 'booklet' ? 'booklet' : `nup${sheets[0].length}`}.pdf`,
-      blob: await gridPdf(src, sheets, +(read.pad?.() ?? 14)),
+      blob: await gridPdf(src, sheets, +(read.pad?.() ?? 14), read.paper?.() ?? 'a4'),
     };
   }
 
@@ -783,14 +786,20 @@ async function imagesToPdf(files) {
 }
 
 /**
- * Plaster source pages onto A4 sheets in the given slot layout.
+ * Plaster source pages onto landscape sheets in the given slot layout.
  * `sheets` = [[pageIdx|null, ...], ...]; slots per sheet decide the grid (2 or 4).
- * `pad` = gutter in pt. Landscape sources are turned 90° when the slot is upright.
+ * `pad` = gutter in pt; `paper` = key of `PAPERS`. Landscape sources are turned 90° when the slot is upright.
  */
-async function gridPdf(src, sheets, pad = 14) {
+/** pdf-lib cannot embed a page with no content stream, so such pages are left as blank slots. */
+async function hasContents(doc, i) {
+  const { PDFName } = await pdflib();
+  return !!doc.getPage(i).node.get(PDFName.of('Contents'));
+}
+
+async function gridPdf(src, sheets, pad = 14, paper = 'a4') {
   const { PDFDocument, degrees } = await pdflib();
   const out = await PDFDocument.create();
-  const W = 841.89, H = 595.28;
+  const [W, H] = PAPERS[paper] ?? PAPERS.a4;
   const cols = sheets[0].length > 2 ? 2 : sheets[0].length;
   const rows = sheets[0].length > 2 ? 2 : 1;
   const cellW = (W - pad * (cols + 1)) / cols;
@@ -801,7 +810,7 @@ async function gridPdf(src, sheets, pad = 14) {
     const page = out.addPage([W, H]);
     for (let s = 0; s < slots.length; s++) {
       const idx = slots[s];
-      if (idx == null) continue;
+      if (idx == null || !(await hasContents(src, idx))) continue;
       if (!embedded.has(idx)) embedded.set(idx, await out.embedPage(src.getPage(idx)));
       const ep = embedded.get(idx);
       // Turn a landscape source into a portrait slot so it fills width instead of leaving a band.
