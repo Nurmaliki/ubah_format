@@ -62,7 +62,7 @@ const TOOLS = [
   { id: 'extract', cat: 'pdf', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
   { id: 'remove', cat: 'pdf', label: 'Hapus halaman', hint: 'range dibuang', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
   { id: 'urut', cat: 'pdf', label: 'Susun halaman', hint: 'geser · hapus · duplikat', accept: PDF_T, opts: [['order', 'text', 'Urutan', 'mis. 3,1,2']] },
-  { id: 'nup', cat: 'pdf', label: 'N-up per lembar', hint: '2 / 4 halaman per A4', accept: PDF_T, opts: [['n', 'select', 'Per lembar', ['2', '4']]] },
+  { id: 'nup', cat: 'pdf', label: 'N-up per lembar', hint: '2 / 4 halaman per A4', accept: PDF_T, opts: [['n', 'select', 'Per lembar', ['2', '4']], ['pad', 'select', 'Jarak', [['Rapat', '8'], ['Sedang', '14'], ['Lega', '24']]]] },
   { id: 'booklet', cat: 'pdf', label: 'Booklet lipat', hint: 'urutan cetak 2 sisi', accept: PDF_T },
   { id: 'rotate', cat: 'pdf', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
   { id: 'numbers', cat: 'pdf', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
@@ -194,7 +194,7 @@ function renderOpts() {
     let el;
     if (type === 'select') {
       el = document.createElement('select');
-      for (const v of extra) el.append(new Option(v.toUpperCase(), v));
+      for (const v of extra) el.append(new Option(...(Array.isArray(v) ? v : [v.toUpperCase(), v])));
     } else {
       el = document.createElement('input');
       el.type = 'text';
@@ -621,7 +621,7 @@ async function pdfTool(id, files, read) {
     }
     return {
       name: `${first}-${id === 'booklet' ? 'booklet' : `nup${sheets[0].length}`}.pdf`,
-      blob: await gridPdf(src, sheets),
+      blob: await gridPdf(src, sheets, +(read.pad?.() ?? 14)),
     };
   }
 
@@ -686,11 +686,12 @@ async function imagesToPdf(files) {
 /**
  * Plaster source pages onto A4 sheets in the given slot layout.
  * `sheets` = [[pageIdx|null, ...], ...]; slots per sheet decide the grid (2 or 4).
+ * `pad` = gutter in pt. Landscape sources are turned 90° when the slot is upright.
  */
-async function gridPdf(src, sheets) {
-  const { PDFDocument } = await pdflib();
+async function gridPdf(src, sheets, pad = 14) {
+  const { PDFDocument, degrees } = await pdflib();
   const out = await PDFDocument.create();
-  const W = 841.89, H = 595.28, pad = 14;
+  const W = 841.89, H = 595.28;
   const cols = sheets[0].length > 2 ? 2 : sheets[0].length;
   const rows = sheets[0].length > 2 ? 2 : 1;
   const cellW = (W - pad * (cols + 1)) / cols;
@@ -704,14 +705,19 @@ async function gridPdf(src, sheets) {
       if (idx == null) continue;
       if (!embedded.has(idx)) embedded.set(idx, await out.embedPage(src.getPage(idx)));
       const ep = embedded.get(idx);
-      const scale = Math.min(cellW / ep.width, cellH / ep.height);
-      const w = ep.width * scale, h = ep.height * scale;
+      // Turn a landscape source into a portrait slot so it fills width instead of leaving a band.
+      const turn = (ep.width > ep.height) !== (cellW > cellH);
+      const { width: sw, height: sh } = turn ? { width: ep.height, height: ep.width } : ep;
+      const scale = Math.min(cellW / sw, cellH / sh);
+      const w = sw * scale, h = sh * scale;
       const col = s % cols, row = Math.floor(s / cols);
-      page.drawPage(ep, {
-        x: pad + col * (cellW + pad) + (cellW - w) / 2,
-        y: H - pad - (row + 1) * cellH - row * pad + (cellH - h) / 2,
-        width: w, height: h,
-      });
+      const x = pad + col * (cellW + pad) + (cellW - w) / 2;
+      const y = H - pad - (row + 1) * cellH - row * pad + (cellH - h) / 2;
+      if (turn) {
+        page.drawPage(ep, { x: x + w, y, width: h, height: w, rotate: degrees(90) });
+      } else {
+        page.drawPage(ep, { x, y, width: w, height: h });
+      }
     }
   }
   return savePdf(out);
