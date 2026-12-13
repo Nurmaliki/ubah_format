@@ -105,6 +105,7 @@
   <div class="filters" id="filters" role="group" aria-label="Filter kategori alat"></div>
   <div class="tools" id="tools"></div>
 
+  <div class="hero">
   <div class="card">
     <label id="drop" for="file">
       <input id="file" type="file" hidden>
@@ -132,11 +133,10 @@
     </section>
   </div>
 
-  <section class="mascot">
-    <h2>Maskot 3D</h2>
-    <p class="muted">Geser untuk memutar. Klik <strong>Lompat &amp; Sihir</strong> untuk efek.</p>
+  <aside class="mascot">
     <iframe src="/maskot.html" title="Maskot 3D Ubah Format File" loading="lazy" allow="fullscreen"></iframe>
-  </section>
+  </aside>
+  </div>
 
   <footer>Privasi terjaga: tanpa upload, tanpa akun, tanpa batas ukuran praktis.</footer>
 </main>
@@ -144,9 +144,15 @@
 const btn = document.getElementById('theme');
 const label = () => btn.textContent = document.documentElement.dataset.theme === 'light' ? '🌙 Gelap' : '☀️ Terang';
 label();
+const mascot = () => document.querySelector('.mascot iframe');
+const tellMascot = () => {
+  try { mascot()?.contentWindow?.postMessage(document.documentElement.dataset.theme, '*'); } catch {}
+};
+mascot()?.addEventListener('load', tellMascot);
 btn.onclick = () => {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   document.documentElement.dataset.theme = next;
+  tellMascot();
   try { localStorage.setItem('theme', next); } catch {}
   label();
 };
