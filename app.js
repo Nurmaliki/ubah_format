@@ -56,6 +56,7 @@ const ICONS = {
   kosong: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 9v6"/><path d="M9 12h6"/>',
   gambar: '<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 19h16"/>',
   pdf2txt: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="M8 17h3"/>',
+  editor: '<path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m14 6 4 4"/><path d="M14 20h6"/>',
 };
 
 const POS_OPTS = [['Kiri bawah', 'bl'], ['Kanan bawah', 'br'], ['Kiri atas', 'tl'], ['Kanan atas', 'tr']];
@@ -69,6 +70,7 @@ const SIZES_TEXT = [['Kecil', '12'], ['Sedang', '18'], ['Besar', '28']];
 /** tool id → UI contract. `convert` auto-detects the file kind. `cat` = filter group. */
 const TOOLS = [
   { id: 'convert', cat: 'doc', label: 'Konversi file', hint: 'gambar · audio · video · word', accept: '', multi: false },
+  { id: 'editor', cat: 'pdf', label: 'Editor PDF', hint: 'tempel · geser · susun', accept: PDF_T },
   { id: 'merge', cat: 'pdf', label: 'Gabung PDF', hint: '2+ PDF jadi 1', accept: PDF_T, multi: true },
   { id: 'split', cat: 'pdf', label: 'Pisah PDF', hint: 'tiap halaman → file', accept: PDF_T, opts: [] },
   { id: 'extract', cat: 'pdf', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
@@ -106,6 +108,21 @@ let order = [];
 let dragging = null;
 /** Signature PNG bytes for tool `tanda`. */
 let signature = null;
+
+// Interactive editor (tool `editor`). Elements live in PDF points, bottom-left origin.
+let epages = [];
+let elements = [];
+let edMode = 'select';
+let edSel = null;
+let edActive = 0;
+let edSeq = 0;
+let edScale = 0.7;
+let edPageSize = [595.28, 841.89];
+let edHandlers = null;
+let edRepaint = null;
+let edRebuild = null;
+let edToPdf = null;
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 function kindOf(file) {
   const t = file.type;
@@ -190,6 +207,11 @@ function resetUI() {
   order = [];
   dragging = null;
   signature = null;
+  epages = [];
+  elements = [];
+  edMode = 'select';
+  edSel = null;
+  edActive = 0;
   opts.innerHTML = '';
   input.value = '';
   input.accept = tool.accept;
@@ -305,6 +327,462 @@ async function buildOrderEditor(file) {
   paint();
 }
 
+// ---------- interactive editor (tool `editor`) ----------
+/**
+ * Overlay editor. Page content is never rewritten — source pages are copied verbatim and
+ * elements (text, image/signature, whiteout, ink) are drawn on top. Elements are stored in
+ * PDF points with a bottom-left origin, so zoom never shifts them.
+ */
+let measCtx;
+
+/** Approximate single-line text extents in pt; close enough for hit boxes. */
+function measureText(text, size) {
+  if (!measCtx) measCtx = document.createElement('canvas').getContext('2d');
+  measCtx.font = `${size}px Helvetica, Arial, sans-serif`;
+  return [Math.ceil(measCtx.measureText(text || ' ').width) + 2, Math.ceil(size * 1.3)];
+}
+
+/** Move an element's node to its PDF position. */
+function edPlace(el) {
+  const n = el._node;
+  if (!n) return;
+  n.style.left = `${el.x * edScale}px`;
+  n.style.top = `${(edPageSize[1] - el.y - el.h) * edScale}px`;
+  n.style.width = `${el.w * edScale}px`;
+  n.style.height = `${el.h * edScale}px`;
+}
+
+async function renderOne(doc, i, scale) {
+  const page = await doc.getPage(i + 1);
+  const vp = page.getViewport({ scale });
+  const c = document.createElement('canvas');
+  c.width = vp.width;
+  c.height = vp.height;
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  return c;
+}
+
+function edMove(e) {
+  const d = edHandlers;
+  if (!d) return;
+  const el = d.el;
+  if (d.kind === 'move') {
+    el.x = clamp(d.x0 + (e.clientX - d.cx) / edScale, 0, Math.max(0, edPageSize[0] - el.w));
+    el.y = clamp(d.y0 - (e.clientY - d.cy) / edScale, 0, Math.max(0, edPageSize[1] - el.h));
+    edPlace(el);
+  } else if (d.kind === 'resize') {
+    el.w = Math.max(12, d.w0 + (e.clientX - d.cx) / edScale);
+    el.h = Math.max(12, d.h0 - (e.clientY - d.cy) / edScale);
+    el.y = Math.max(0, d.y0 + d.h0 - el.h);
+    el.x = clamp(d.x0, 0, Math.max(0, edPageSize[0] - el.w));
+    edPlace(el);
+  } else {
+    const [x, y] = edToPdf(e);
+    if (d.kind === 'ink') el.points.push([x, y]);
+    const xs = d.kind === 'rect' ? [d.x0, x] : el.points.map((p) => p[0]);
+    const ys = d.kind === 'rect' ? [d.y0, y] : el.points.map((p) => p[1]);
+    el.x = Math.min(...xs);
+    el.y = Math.min(...ys);
+    el.w = Math.max(...xs) - el.x;
+    el.h = Math.max(...ys) - el.y;
+    if (d.kind === 'rect') edPlace(el);
+    else edRebuild?.(el);
+  }
+}
+
+window.addEventListener('pointermove', edMove);
+window.addEventListener('pointerup', () => {
+  const d = edHandlers;
+  edHandlers = null;
+  if (!d) return;
+  if (d.kind === 'rect' && (d.el.w < 6 || d.el.h < 6)) {
+    elements = elements.filter((x) => x !== d.el);
+    edSel = null;
+  }
+  if (d.kind !== 'move' && d.kind !== 'resize') edMode = 'select';
+  edRepaint?.();
+});
+
+async function buildEditor(file) {
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const urls = (await renderPages(file, 'image/jpeg', 0.5, 0.6)).map((b) => URL.createObjectURL(b));
+
+  epages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const v = (await doc.getPage(i)).view;
+    epages.push({ id: `pg${++edSeq}`, src: i - 1, size: [v[2] - v[0], v[3] - v[1]] });
+  }
+  edActive = 0;
+
+  const box = document.createElement('div');
+  box.className = 'editor';
+  const bar = document.createElement('div');
+  bar.className = 'editor-tools';
+  const body = document.createElement('div');
+  body.className = 'editor-body';
+  const rail = document.createElement('div');
+  rail.className = 'ed-rail';
+  const stage = document.createElement('div');
+  stage.className = 'ed-stage';
+  const canvas = document.createElement('div');
+  canvas.className = 'ed-canvas';
+  const layer = document.createElement('div');
+  layer.className = 'ed-layer';
+  canvas.append(layer);
+  stage.append(canvas);
+  body.append(rail, stage);
+
+  const sizeSel = document.createElement('select');
+  for (const [l, v] of SIZES_TEXT) sizeSel.append(new Option(l, v));
+  sizeSel.title = 'Ukuran teks';
+
+  const fileIn = document.createElement('input');
+  fileIn.type = 'file';
+  fileIn.accept = 'image/*';
+  fileIn.hidden = true;
+
+  // Signature pad: pixels stay transparent so the pasted PNG does not white out the page.
+  const pad = document.createElement('div');
+  pad.className = 'signpad';
+  pad.hidden = true;
+  const pc = document.createElement('canvas');
+  pc.width = 600;
+  pc.height = 200;
+  const pctx = pc.getContext('2d');
+  pctx.lineWidth = 3;
+  pctx.lineCap = 'round';
+  pctx.strokeStyle = '#111';
+  const usePad = document.createElement('button');
+  usePad.type = 'button';
+  usePad.textContent = 'Tempel ke halaman';
+  pad.append(pc, usePad);
+
+  const btns = {};
+  for (const [mode, label] of [['select', 'Pilih'], ['text', 'Teks'], ['rect', 'Whiteout'], ['ink', 'Coret'], ['image', 'Gambar'], ['sign', 'Tanda tangan']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = () => {
+      if (mode === 'image') return fileIn.click();
+      if (mode === 'sign') {
+        pad.hidden = !pad.hidden;
+        return;
+      }
+      edMode = mode;
+      layer.classList.toggle('draw', mode !== 'select');
+      sync();
+    };
+    btns[mode] = b;
+  }
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.textContent = 'Hapus elemen';
+  del.onclick = () => {
+    if (!edSel) return;
+    elements = elements.filter((x) => x !== edSel);
+    edSel = null;
+    paintEls();
+  };
+  bar.append(...Object.values(btns), del, sizeSel, fileIn);
+  box.append(bar, body, pad);
+  opts.append(box);
+
+  const sync = () => {
+    for (const [mode, b] of Object.entries(btns)) b.classList.toggle('on', mode === edMode);
+    del.disabled = !edSel;
+    layer.classList.toggle('draw', edMode !== 'select');
+  };
+
+  const toPdf = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / edScale, edPageSize[1] - (e.clientY - r.top) / edScale];
+  };
+  edToPdf = toPdf;
+
+  const startDrag = (e, el) => {
+    if (edMode !== 'select') return;
+    e.stopPropagation();
+    edSel = el;
+    edHandlers = { kind: 'move', el, cx: e.clientX, cy: e.clientY, x0: el.x, y0: el.y };
+    edRepaint?.();
+  };
+  const startResize = (e, el) => {
+    e.stopPropagation();
+    edSel = el;
+    edHandlers = { kind: 'resize', el, cx: e.clientX, cy: e.clientY, x0: el.x, y0: el.y, w0: el.w, h0: el.h };
+    edRepaint?.();
+  };
+  const addTo = (el) => {
+    el.id = `el${++edSeq}`;
+    elements.push(el);
+    edSel = el;
+    edMode = 'select';
+    paintEls();
+    return el;
+  };
+  const addImage = (bytes, nw, nh) => {
+    const [W, H] = epages[edActive].size;
+    const w = Math.min(W * 0.4, nw);
+    const h = (nh / nw) * w;
+    addTo({ page: epages[edActive].id, type: 'img', x: (W - w) / 2, y: (H - h) / 2, w, h, bytes });
+  };
+
+  /** Build the overlay node for one element (no append). */
+  const buildEl = (el) => {
+    const n = document.createElement('div');
+    n.className = `ed-el ${el.type}${el === edSel ? ' on' : ''}`;
+    if (el.type === 'text') {
+      n.textContent = el.text;
+      n.contentEditable = 'true';
+      n.style.fontSize = `${el.size * edScale}px`;
+      n.addEventListener('blur', () => {
+        el.text = (n.textContent || '').trim() || 'Teks';
+        n.textContent = el.text;
+        [el.w, el.h] = measureText(el.text, el.size);
+        edPlace(el);
+      });
+      const grip = document.createElement('span');
+      grip.className = 'ed-grip';
+      grip.textContent = '⠿';
+      grip.title = 'Geser';
+      grip.onpointerdown = (e) => startDrag(e, el);
+      n.append(grip);
+    } else if (el.type === 'img') {
+      const im = document.createElement('img');
+      im.src = URL.createObjectURL(new Blob([el.bytes], { type: 'image/png' }));
+      n.append(im);
+      n.onpointerdown = (e) => startDrag(e, el);
+    } else if (el.type === 'rect') {
+      n.onpointerdown = (e) => startDrag(e, el);
+    } else {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(el.w * edScale));
+      c.height = Math.max(1, Math.round(el.h * edScale));
+      const cx = c.getContext('2d');
+      cx.lineWidth = Math.max(1, 2 * edScale);
+      cx.lineCap = 'round';
+      cx.strokeStyle = '#111827';
+      cx.beginPath();
+      el.points.forEach(([px, py], i) => {
+        const sx = (px - el.x) * edScale;
+        const sy = (el.y + el.h - py) * edScale;
+        if (i) cx.lineTo(sx, sy);
+        else cx.moveTo(sx, sy);
+      });
+      cx.stroke();
+      n.append(c);
+      n.onpointerdown = (e) => startDrag(e, el);
+    }
+    if (el.type === 'img' || el.type === 'rect') {
+      const h = document.createElement('div');
+      h.className = 'ed-handle';
+      h.title = 'Ubah ukuran';
+      h.onpointerdown = (e) => startResize(e, el);
+      n.append(h);
+    }
+    return n;
+  };
+
+  const paintEls = () => {
+    layer.replaceChildren();
+    for (const el of elements) {
+      if (el.page !== epages[edActive]?.id) continue;
+      const n = buildEl(el);
+      el._node = n;
+      edPlace(el);
+      layer.append(n);
+    }
+    sync();
+  };
+  edRepaint = paintEls;
+  edRebuild = (el) => {
+    const n = buildEl(el);
+    el._node.replaceWith(n);
+    el._node = n;
+    edPlace(el);
+  };
+
+  const paintRail = () => {
+    rail.replaceChildren();
+    if (!epages.length) {
+      epages.push({ id: `pg${++edSeq}`, src: null, size: [595.28, 841.89] });
+      edActive = 0;
+    }
+    edActive = clamp(edActive, 0, epages.length - 1);
+    epages.forEach((p, i) => {
+      const fig = document.createElement('figure');
+      fig.className = `page-thumb ed-page${i === edActive ? ' on' : ''}`;
+      fig.draggable = true;
+      fig.dataset.i = i;
+      const im = document.createElement('img');
+      if (p.src != null) im.src = urls[p.src];
+      im.alt = `Halaman ${i + 1}`;
+      const cap = document.createElement('figcaption');
+      cap.textContent = `${i + 1}`;
+      const row = document.createElement('div');
+      row.className = 'thumb-btns';
+      for (const [label, title, fn] of [
+        ['⧉', 'Duplikat', () => epages.splice(i + 1, 0, { id: `pg${++edSeq}`, src: p.src, size: p.size })],
+        ['✕', 'Hapus', () => {
+          elements = elements.filter((e) => e.page !== p.id);
+          epages.splice(i, 1);
+        }],
+      ]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.title = title;
+        b.onclick = (ev) => { ev.stopPropagation(); fn(); paint(); };
+        row.append(b);
+      }
+      fig.append(im, cap, row);
+      fig.onclick = () => { edActive = i; edSel = null; paint(); };
+      rail.append(fig);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'ed-add';
+    add.textContent = '+ halaman kosong';
+    add.onclick = () => {
+      const [W, H] = epages[edActive].size;
+      epages.splice(edActive + 1, 0, { id: `pg${++edSeq}`, src: null, size: [W, H] });
+      edActive += 1;
+      paint();
+    };
+    rail.append(add);
+  };
+
+  const paintStage = async () => {
+    const pg = epages[edActive];
+    if (!pg) return;
+    edPageSize = pg.size;
+    canvas.style.width = `${Math.round(pg.size[0] * edScale)}px`;
+    canvas.style.height = `${Math.round(pg.size[1] * edScale)}px`;
+    const nodes = [];
+    if (pg.src != null) nodes.push(await renderOne(doc, pg.src, 1.5));
+    nodes.push(layer);
+    canvas.replaceChildren(...nodes);
+    paintEls();
+  };
+
+  const paint = () => {
+    paintRail();
+    paintStage();
+    sync();
+  };
+
+  // Drawing on empty stage space (text / whiteout / ink).
+  layer.addEventListener('pointerdown', (e) => {
+    if (edMode === 'select' || e.target.closest('.ed-el')) return;
+    const [x, y] = toPdf(e);
+    if (edMode === 'text') {
+      const size = +sizeSel.value;
+      const [w, h] = measureText('Teks', size);
+      const el = addTo({ page: epages[edActive].id, type: 'text', x, y, w, h, size, text: '' });
+      const n = el._node;
+      if (n) {
+        n.focus();
+        const sel = document.getSelection();
+        sel?.removeAllRanges();
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        sel?.addRange(r);
+      }
+      return;
+    }
+    const el = edMode === 'rect'
+      ? { page: epages[edActive].id, type: 'rect', x, y, w: 0, h: 0 }
+      : { page: epages[edActive].id, type: 'ink', x, y, w: 0, h: 0, points: [[x, y]] };
+    el.id = `el${++edSeq}`;
+    elements.push(el);
+    edSel = el;
+    paintEls();
+    edHandlers = { kind: edMode, el, cx: e.clientX, cy: e.clientY, x0: x, y0: y };
+  });
+
+  fileIn.onchange = async () => {
+    const f = fileIn.files?.[0];
+    fileIn.value = '';
+    if (!f) return;
+    const bmp = await createImageBitmap(f);
+    const c = document.createElement('canvas');
+    c.width = bmp.width;
+    c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    addImage(new Uint8Array(await blob.arrayBuffer()), bmp.width, bmp.height);
+  };
+
+  let padDown = false;
+  const padAt = (e) => {
+    const r = pc.getBoundingClientRect();
+    return [(e.clientX - r.left) * pc.width / r.width, (e.clientY - r.top) * pc.height / r.height];
+  };
+  pc.onpointerdown = (e) => {
+    padDown = true;
+    pc.setPointerCapture(e.pointerId);
+    const [x, y] = padAt(e);
+    pctx.beginPath();
+    pctx.moveTo(x, y);
+  };
+  pc.onpointermove = (e) => {
+    if (!padDown) return;
+    const [x, y] = padAt(e);
+    pctx.lineTo(x, y);
+    pctx.stroke();
+  };
+  pc.onpointerup = () => { padDown = false; };
+  usePad.onclick = async () => {
+    const blob = await new Promise((r) => pc.toBlob(r, 'image/png'));
+    addImage(new Uint8Array(await blob.arrayBuffer()), 300, 100);
+    pad.hidden = true;
+  };
+
+  paint();
+  setStatus('Tambahkan elemen, geser/ubah ukuran, susun halaman, lalu klik proses.');
+}
+
+/** Flatten the editor state into a new PDF: copy pages verbatim, then draw elements on top. */
+async function exportEditor(file) {
+  const { PDFDocument, StandardFonts, rgb } = await pdflib();
+  const src = await loadPdf(file);
+  const out = await PDFDocument.create();
+  const font = await out.embedFont(StandardFonts.Helvetica);
+  const first = epages[0];
+  if (!first) throw new Error('Tidak ada halaman');
+  for (const p of epages) {
+    if (p.src == null) out.addPage(p.size);
+    else out.addPage((await out.copyPages(src, [p.src]))[0]);
+  }
+  const cache = new Map();
+  const index = new Map(epages.map((p, i) => [p.id, i]));
+  for (const el of elements) {
+    const page = out.getPage(index.get(el.page) ?? -1);
+    if (!page) continue;
+    if (el.type === 'text') {
+      if (!el.text.trim()) continue;
+      page.drawText(el.text, { x: el.x, y: el.y, size: el.size, font, color: rgb(0.06, 0.1, 0.2) });
+    } else if (el.type === 'rect') {
+      page.drawRectangle({ x: el.x, y: el.y, width: el.w, height: el.h, color: rgb(1, 1, 1) });
+    } else if (el.type === 'img') {
+      if (!cache.has(el.bytes)) cache.set(el.bytes, await out.embedPng(el.bytes));
+      page.drawImage(cache.get(el.bytes), { x: el.x, y: el.y, width: el.w, height: el.h });
+    } else {
+      el.points.forEach((pt, i) => {
+        if (!i) return;
+        page.drawLine({
+          start: { x: el.points[i - 1][0], y: el.points[i - 1][1] },
+          end: { x: pt[0], y: pt[1] },
+          thickness: 2,
+          color: rgb(0.06, 0.1, 0.2),
+        });
+      });
+    }
+  }
+  return { name: `${baseName(file.name)}-edit.pdf`, blob: await savePdf(out) };
+}
+
 /** Cek file cocok dengan accept alat (MIME atau ekstensi). */
 function matchesAccept(file) {
   const a = tool.accept;
@@ -324,6 +802,10 @@ function chooseFiles(list) {
   if (!picked.length) return;
   result.innerHTML = '';
   order = [];
+  epages = [];
+  elements = [];
+  edSel = null;
+  edMode = 'select';
   panel.hidden = false;
   fname.textContent = picked.length > 1 ? `${picked.length} file` : picked[0].name;
   fsize.textContent = formatBytes(picked.reduce((s, f) => s + f.size, 0));
@@ -366,6 +848,9 @@ function chooseFiles(list) {
   } else if (tool.id === 'urut') {
     go.onclick = () => run(() => pdfTool('urut', picked, read));
     buildOrderEditor(picked[0]).catch((e) => setStatus(`Pratinjau gagal: ${e.message || e}`, true));
+  } else if (tool.id === 'editor') {
+    go.onclick = () => run(() => exportEditor(picked[0]));
+    buildEditor(picked[0]).catch((e) => setStatus(`Editor gagal dibuka: ${e.message || e}`, true));
   } else if (tool.id === 'tanda') {
     go.onclick = () => run(() => pdfTool('tanda', picked, read));
     buildSignPad();

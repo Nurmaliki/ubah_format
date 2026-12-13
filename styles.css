@@ -183,6 +183,36 @@
 .signpad { margin-top: 16px; width: 100%; }
 .signpad canvas { display: block; width: 100%; max-width: 600px; aspect-ratio: 3 / 1; border: 1px dashed var(--line); border-radius: 10px; background: #fff; cursor: crosshair; touch-action: none; }
 .signpad button { margin-top: 8px; }
+
+/* ---------- interactive editor (tool `editor`) ---------- */
+.editor { margin-top: 16px; }
+.editor-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.editor-tools button { padding: 6px 10px; font-size: .82rem; }
+.editor-tools button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.editor-tools select { margin-left: auto; }
+.editor-body { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: start; }
+.ed-rail { display: grid; gap: 8px; max-height: 74vh; overflow: auto; }
+.ed-page { margin: 0; }
+.ed-page.on { border-color: var(--accent); }
+.ed-add { padding: 6px 4px; font-size: .78rem; }
+.ed-stage { overflow: auto; max-height: 74vh; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--input); }
+.ed-canvas { position: relative; margin: 0 auto; background: #fff; }
+.ed-canvas canvas { display: block; width: 100%; }
+.ed-layer { position: absolute; inset: 0; }
+.ed-layer.draw { cursor: crosshair; }
+.ed-el { position: absolute; box-sizing: border-box; touch-action: none; }
+.ed-el.on { outline: 1.5px dashed var(--accent); outline-offset: 2px; }
+.ed-el.text { color: #111827; font-family: Helvetica, Arial, sans-serif; line-height: 1.3; white-space: pre; }
+.ed-el.text:focus { outline: 1.5px solid var(--accent); }
+.ed-el.rect { background: #fff; }
+.ed-el.ink canvas, .ed-el.img img { display: block; width: 100%; height: 100%; }
+.ed-el.img img { pointer-events: none; }
+.ed-grip { position: absolute; left: -1.4em; top: 0; color: var(--muted); cursor: move; user-select: none; }
+.ed-handle { position: absolute; right: -5px; bottom: -5px; width: 11px; height: 11px; border-radius: 3px; background: var(--accent); cursor: nwse-resize; }
+@media (max-width: 600px) {
+  .editor-body { grid-template-columns: minmax(0, 1fr); }
+  .ed-rail { grid-auto-flow: column; grid-auto-columns: 96px; overflow-x: auto; }
+}
   .err { color: var(--err); }
   .info { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 8px; }
   .info p { color: var(--muted); font-size: .9rem; margin: 0 0 10px; max-width: 70ch; }
