@@ -7,9 +7,11 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **Video**: → WebM / MP4 (MediaRecorder)
 - **PDF**: → PNG per halaman
 - **Word (.docx)**: → TXT / HTML / PDF (teks, heading, daftar; gambar tidak ikut)
-- **Alat PDF**: gabung, pisah per halaman, ambil halaman, hapus halaman,
-  putar 90/180/270°, nomor halaman, watermark teks, kompres (rasterisasi + pilih kualitas),
-  crop margin, proteksi password, buka PDF berpassword, PDF → JPG, JPG/PNG → PDF
+- **Alat PDF**: gabung, pisah per halaman, ambil halaman, hapus halaman, susun/duplikat halaman
+  (mis. `3,1,2` atau `1,1,2`), N-up 2/4 halaman per lembar A4, booklet lipat (urutan cetak 2 sisi),
+  putar 90/180/270°, nomor halaman, watermark teks,
+  kompres (rasterisasi + pilih kualitas), crop margin, proteksi password, buka PDF berpassword,
+  PDF → JPG, JPG/PNG → PDF
 
 Semua library (pdf.js, pdf-lib, fflate) di-vendor di `vendor/` — aplikasi tetap berfungsi
 tanpa CDN/internet setelah halaman dimuat.

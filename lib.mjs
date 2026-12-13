@@ -66,6 +66,31 @@ export function parsePages(spec, total) {
   return [...out].sort((x, y) => x - y);
 }
 
+/** Parse "3,1,2" into 0-based page indexes, keeping the given order; invalid entries drop. */
+export function pageOrder(spec, total) {
+  return String(spec)
+    .split(',')
+    .map((s) => +s.trim())
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= total)
+    .map((n) => n - 1);
+}
+
+/**
+ * Saddle-stitch imposition: [[frontL, frontR], [backL, backR], ...] as 0-based
+ * page indexes, `null` where a blank filler is needed. Pad the page count to a
+ * multiple of 4 so every sheet has 4 slots.
+ */
+export function bookletOrder(total) {
+  const n = Math.max(4, Math.ceil(total / 4) * 4);
+  const sheets = [];
+  for (let s = 0; s < n / 4; s++) {
+    const at = (p) => (p < total ? p : null);
+    sheets.push([at(n - 1 - 2 * s), at(2 * s)]);
+    sheets.push([at(2 * s + 1), at(n - 2 - 2 * s)]);
+  }
+  return sheets;
+}
+
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const decodeEnt = (s) =>
   s.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e) =>

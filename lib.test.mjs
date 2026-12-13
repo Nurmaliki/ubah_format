@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { encodeWav, pickVideoMime, jpegToPdf, baseName, formatBytes, ooxmlBlocks } from './lib.mjs';
+import { encodeWav, pickVideoMime, jpegToPdf, baseName, formatBytes, ooxmlBlocks, pageOrder, bookletOrder } from './lib.mjs';
 
 // baseName / formatBytes
 assert.equal(baseName('photo.final.jpg'), 'photo.final');
@@ -27,6 +27,14 @@ const pdf = await jpegToPdf(jpeg, 10, 20).text();
 assert.ok(pdf.startsWith('%PDF-1.4'));
 assert.ok(pdf.includes('/DCTDecode/Length 4'));
 assert.ok(pdf.trimEnd().endsWith('%%EOF'));
+
+// Page reorder keeps order and duplicates, drops out-of-range/garbage
+assert.deepEqual(pageOrder('3,1,1,9,x', 3), [2, 0, 0]);
+assert.deepEqual(pageOrder('', 3), []);
+// Booklet imposition: 8 pages → 2 sheets, saddle order, blanks only when short
+assert.deepEqual(bookletOrder(8), [[7, 0], [1, 6], [5, 2], [3, 4]]);
+assert.deepEqual(bookletOrder(5), [[null, 0], [1, null], [null, 2], [3, 4]]);
+assert.deepEqual(bookletOrder(4), [[3, 0], [1, 2]]);
 
 // DOCX paragraph extraction: headings, lists, entities, empty paragraphs dropped
 const xml = `<w:body>

@@ -1,4 +1,4 @@
-import { formatBytes, encodeWav, pickVideoMime, baseName, jpegToPdf, ooxmlBlocks, parsePages } from './lib.mjs';
+import { formatBytes, encodeWav, pickVideoMime, baseName, jpegToPdf, ooxmlBlocks, parsePages, pageOrder, bookletOrder } from './lib.mjs';
 
 const $ = (id) => document.getElementById(id);
 const drop = $('drop'), input = $('file'), panel = $('panel');
@@ -35,6 +35,10 @@ const ICONS = {
   split: '<path d="M8 3h5l4 4v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M13 3v4h4"/><path d="M12 12v6"/>',
   extract: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h5"/><path d="M8 14h8"/><path d="m16 8 2 2-2 2"/>',
   remove: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="m9 15 6-3"/>',
+  urut: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="m14 16 4-3-4-3"/>',
+  nup: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M3 12h18"/>',
+  booklet: '<path d="M12 4v16"/><path d="M4 5h6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M20 5h-6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/>',
+  booklet: '<path d="M12 5v14"/><path d="M4 6h7a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><path d="M20 6h-7a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z"/>',
   rotate: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/>',
   numbers: '<path d="M4 5h16"/><path d="M7 19h10"/><path d="M9 12h6"/><path d="M11 9v6"/>',
   watermark: '<path d="m5 19 9-14"/><path d="m14 19 5-8"/><path d="M4 5h7"/>',
@@ -57,6 +61,9 @@ const TOOLS = [
   { id: 'split', cat: 'pdf', label: 'Pisah PDF', hint: 'tiap halaman → file', accept: PDF_T, opts: [] },
   { id: 'extract', cat: 'pdf', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
   { id: 'remove', cat: 'pdf', label: 'Hapus halaman', hint: 'range dibuang', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
+  { id: 'urut', cat: 'pdf', label: 'Susun halaman', hint: 'geser · hapus · duplikat', accept: PDF_T, opts: [['order', 'text', 'Urutan', 'mis. 3,1,2']] },
+  { id: 'nup', cat: 'pdf', label: 'N-up per lembar', hint: '2 / 4 halaman per A4', accept: PDF_T, opts: [['n', 'select', 'Per lembar', ['2', '4']]] },
+  { id: 'booklet', cat: 'pdf', label: 'Booklet lipat', hint: 'urutan cetak 2 sisi', accept: PDF_T },
   { id: 'rotate', cat: 'pdf', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
   { id: 'numbers', cat: 'pdf', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
   { id: 'watermark', cat: 'pdf', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA']] },
@@ -77,6 +84,9 @@ const FILTERS = [['all', 'Semua'], ['pdf', 'PDF'], ['img', 'Gambar'], ['av', 'Au
 let tool = TOOLS[0];
 let filter = 'all';
 let picked = [];
+/** Live page order for tool `urut`: array of {src: index, id: unique}. */
+let order = [];
+let dragging = null;
 
 function kindOf(file) {
   const t = file.type;
@@ -158,6 +168,9 @@ function acceptLabel() {
 
 function resetUI() {
   picked = [];
+  order = [];
+  dragging = null;
+  opts.innerHTML = '';
   input.value = '';
   input.accept = tool.accept;
   input.multiple = !!tool.multi;
@@ -195,7 +208,83 @@ function renderOpts() {
   return read;
 }
 
-// ---------- file selection ----------
+// ---------- page order editor (tool `urut`) ----------
+/** Thumbnail grid: drag to reorder, ⧉ duplicate, ✕ delete. Mirrors into the text box. */
+async function buildOrderEditor(file) {
+  const box = document.createElement('div');
+  box.className = 'pages';
+  opts.append(box);
+
+  const blobs = await renderPages(file, 'image/jpeg', 0.5, 0.6);
+  const urls = blobs.map((b) => URL.createObjectURL(b));
+  const text = $('opt-order');
+
+  /** Repaint from `order`, then mirror to the text box unless it has focus. */
+  const paint = () => {
+    box.innerHTML = '';
+    order.forEach((o, i) => {
+      const fig = document.createElement('figure');
+      fig.className = 'page-thumb';
+      fig.draggable = true;
+      fig.dataset.id = o.id;
+
+      const img = document.createElement('img');
+      img.src = urls[o.src];
+      img.alt = `Halaman ${o.src + 1}`;
+
+      const cap = document.createElement('figcaption');
+      cap.textContent = `${i + 1} · hal ${o.src + 1}`;
+
+      const row = document.createElement('div');
+      row.className = 'thumb-btns';
+      for (const [label, title, fn] of [
+        ['⧉', 'Duplikat', () => order.splice(i + 1, 0, { src: o.src, id: `${o.src}-${Date.now()}${i}` })],
+        ['✕', 'Hapus', () => order.splice(i, 1)],
+      ]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.title = title;
+        b.onclick = (e) => { e.stopPropagation(); fn(); paint(); };
+        row.append(b);
+      }
+
+      fig.append(img, cap, row);
+      box.append(fig);
+    });
+    if (text && document.activeElement !== text) text.value = order.map((o) => o.src + 1).join(',');
+  };
+
+  // Typing in the text box replaces the whole order.
+  text?.addEventListener('input', () => {
+    const nums = text.value.split(',').map((s) => parseInt(s, 10));
+    order = nums.filter((n) => blobs[n - 1]).map((n, i) => ({ src: n - 1, id: `${n - 1}-${i}` }));
+    paint();
+  });
+
+  box.addEventListener('dragstart', (e) => {
+    const fig = e.target.closest?.('.page-thumb');
+    if (!fig) return;
+    dragging = fig.dataset.id;
+  });
+  box.addEventListener('dragover', (e) => e.preventDefault());
+  box.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const fig = e.target.closest?.('.page-thumb');
+    if (!dragging || !fig || fig.dataset.id === dragging) return;
+    const from = order.findIndex((o) => o.id === dragging);
+    const at = order.findIndex((o) => o.id === fig.dataset.id);
+    dragging = null;
+    if (from < 0 || at < 0) return;
+    const [item] = order.splice(from, 1);
+    order.splice(at, 0, item);
+    paint();
+  });
+
+  order = blobs.map((_, i) => ({ src: i, id: `p${i}` }));
+  paint();
+}
+
 /** Cek file cocok dengan accept alat (MIME atau ekstensi). */
 function matchesAccept(file) {
   const a = tool.accept;
@@ -214,6 +303,7 @@ function chooseFiles(list) {
   picked = [...list];
   if (!picked.length) return;
   result.innerHTML = '';
+  order = [];
   panel.hidden = false;
   fname.textContent = picked.length > 1 ? `${picked.length} file` : picked[0].name;
   fsize.textContent = formatBytes(picked.reduce((s, f) => s + f.size, 0));
@@ -253,6 +343,9 @@ function chooseFiles(list) {
   } else if (['img', 'video', 'audio', 'doc'].includes(tool.id)) {
     const kind = tool.id === 'img' ? 'image' : tool.id;
     go.onclick = () => run(() => convertOne(picked[0], kind, read.fmt?.() ?? TARGETS[kind][0]));
+  } else if (tool.id === 'urut') {
+    go.onclick = () => run(() => pdfTool('urut', picked, read));
+    buildOrderEditor(picked[0]).catch((e) => setStatus(`Pratinjau gagal: ${e.message || e}`, true));
   } else {
     go.onclick = () => run(() => pdfTool(tool.id, picked, read));
   }
@@ -511,6 +604,27 @@ async function pdfTool(id, files, read) {
     return { name: `${first}-${id === 'extract' ? 'halaman' : 'sisa'}.pdf`, blob: await savePdf(doc) };
   }
 
+  if (id === 'urut') {
+    // Thumbnail editor state wins; fall back to the text box for keyboard-only use.
+    const list = order.length ? order.map((o) => o.src) : pageOrder(read.order(), total);
+    if (!list.length) throw new Error('Isi urutan halaman, mis. 3,1,2');
+    const doc = await PDFDocument.create();
+    (await doc.copyPages(src, list)).forEach((p) => doc.addPage(p));
+    return { name: `${first}-susun.pdf`, blob: await savePdf(doc) };
+  }
+
+  if (id === 'nup' || id === 'booklet') {
+    const sheets = id === 'booklet' ? bookletOrder(total) : [];
+    if (id === 'nup') {
+      const n = +(read.n?.() ?? 2);
+      for (let i = 0; i < total; i += n) sheets.push([...Array(n).keys()].map((k) => (i + k < total ? i + k : null)));
+    }
+    return {
+      name: `${first}-${id === 'booklet' ? 'booklet' : `nup${sheets[0].length}`}.pdf`,
+      blob: await gridPdf(src, sheets),
+    };
+  }
+
   if (id === 'rotate') {
     const deg = +read.deg();
     const target = read.pages() ? parsePages(read.pages(), total) : [...Array(total).keys()];
@@ -567,6 +681,40 @@ async function imagesToPdf(files) {
     page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
   }
   return { name: 'gambar.pdf', blob: await savePdf(out) };
+}
+
+/**
+ * Plaster source pages onto A4 sheets in the given slot layout.
+ * `sheets` = [[pageIdx|null, ...], ...]; slots per sheet decide the grid (2 or 4).
+ */
+async function gridPdf(src, sheets) {
+  const { PDFDocument } = await pdflib();
+  const out = await PDFDocument.create();
+  const W = 841.89, H = 595.28, pad = 14;
+  const cols = sheets[0].length > 2 ? 2 : sheets[0].length;
+  const rows = sheets[0].length > 2 ? 2 : 1;
+  const cellW = (W - pad * (cols + 1)) / cols;
+  const cellH = (H - pad * (rows + 1)) / rows;
+  const embedded = new Map();
+
+  for (const slots of sheets) {
+    const page = out.addPage([W, H]);
+    for (let s = 0; s < slots.length; s++) {
+      const idx = slots[s];
+      if (idx == null) continue;
+      if (!embedded.has(idx)) embedded.set(idx, await out.embedPage(src.getPage(idx)));
+      const ep = embedded.get(idx);
+      const scale = Math.min(cellW / ep.width, cellH / ep.height);
+      const w = ep.width * scale, h = ep.height * scale;
+      const col = s % cols, row = Math.floor(s / cols);
+      page.drawPage(ep, {
+        x: pad + col * (cellW + pad) + (cellW - w) / 2,
+        y: H - pad - (row + 1) * cellH - row * pad + (cellH - h) / 2,
+        width: w, height: h,
+      });
+    }
+  }
+  return savePdf(out);
 }
 
 /** Rebuild a PDF from raster page images (each image = one page at its pixel size). */
