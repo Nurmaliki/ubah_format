@@ -89,19 +89,19 @@ const TOOLS = [
   { id: 'booklet', cat: 'pdf', label: 'Booklet lipat', hint: 'urutan cetak 2 sisi', accept: PDF_T, opts: [['paper', 'select', 'Kertas', PAPER_OPTS], ['orient', 'select', 'Orientasi', ORIENT_OPTS]] },
   { id: 'tanda', cat: 'pdf', label: 'Tanda tangan', hint: 'gambar lalu tempel', accept: PDF_T, opts: [['hal', 'text', 'Halaman', 'kosong = terakhir'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Lebar (pt)', SIZES_SIGN]] },
   { id: 'teks', cat: 'pdf', label: 'Tambah teks', hint: 'cap teks di halaman', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. DISETUJUI'], ['hal', 'text', 'Halaman', 'kosong = semua'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Ukuran', SIZES_TEXT], ['color', 'select', 'Warna', COLOR_OPTS]] },
-  { id: 'kosong', cat: 'pdf', label: 'Halaman kosong', hint: 'sisip · buang kosong', accept: PDF_T, opts: [['mode', 'select', 'Aksi', [['Sisipkan kosong', 'add'], ['Buang halaman kosong', 'del']]], ['at', 'text', 'Setelah halaman', 'mis. 3 · kosong = akhir'], ['n', 'select', 'Jumlah', ['1', '2', '3']], ['size', 'select', 'Ukuran', [['Seukuran tetangga', 'same'], ['A4', 'a4']]]] },
+  { id: 'kosong', cat: 'pdf', label: 'Halaman kosong', hint: 'sisip · buang kosong', accept: PDF_T, opts: [['mode', 'select', 'Aksi', [['Sisipkan kosong', 'add'], ['Buang halaman kosong', 'del']]], ['at', 'text', 'Setelah halaman', 'mis. 3 · kosong = akhir'], ['n', 'select', 'Jumlah', ['1', '2', '3']], ['size', 'select', 'Ukuran', [['Seukuran tetangga', 'same'], ['A4', 'a4']]], ['th', 'text', 'Ambang tinta %', 'mis. 0.05']] },
   { id: 'gambar', cat: 'pdf', label: 'Ekstrak gambar', hint: 'tarik gambar → PNG', accept: PDF_T },
   { id: 'pdf2txt', cat: 'pdf', label: 'PDF → teks', hint: 'ke txt · word', accept: PDF_T, opts: [['fmt', 'select', 'Ke format', [['Teks (.txt)', 'txt'], ['Word (.docx)', 'docx']]]] },
   { id: 'rotate', cat: 'pdf', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
   { id: 'numbers', cat: 'pdf', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T, opts: [['fmt', 'select', 'Format', NUM_FMT], ['pos', 'select', 'Posisi', NUM_POS], ['start', 'text', 'Mulai dari', 'mis. 1']] },
   { id: 'watermark', cat: 'pdf', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA'], ['size', 'select', 'Ukuran', WM_SIZE], ['op', 'select', 'Opasitas', WM_OPACITY]] },
-  { id: 'compress', cat: 'pdf', label: 'Kompres PDF', hint: 'perkecil ukuran', accept: PDF_T, opts: [['q', 'select', 'Kualitas', ['0.85', '0.7', '0.5', '0.35']]] },
-  { id: 'crop', cat: 'pdf', label: 'Crop PDF', hint: 'potong margin', accept: PDF_T, opts: [['m', 'text', 'Margin (pt)', 'mis. 20']] },
+  { id: 'compress', cat: 'pdf', label: 'Kompres PDF', hint: 'perkecil · target KB', accept: PDF_T, opts: [['q', 'select', 'Kualitas', ['0.85', '0.7', '0.5', '0.35']], ['target', 'text', 'Target KB', 'kosong = tanpa batas'], ['gray', 'select', 'Warna', [['Warna', '0'], ['Hitam-putih', '1']]]] },
+  { id: 'crop', cat: 'pdf', label: 'Crop PDF', hint: 'margin · otomatis', accept: PDF_T, opts: [['mode', 'select', 'Mode', [['Margin tetap', 'm'], ['Potong otomatis', 'auto']]], ['m', 'text', 'Margin (pt)', 'mis. 20']] },
   { id: 'protect', cat: 'pdf', label: 'Proteksi PDF', hint: 'password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'wajib saat buka']] },
   { id: 'unlock', cat: 'pdf', label: 'Buka PDF', hint: 'hapus password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'kosong bila tak perlu']] },
   { id: 'pdf2jpg', cat: 'pdf', label: 'PDF → JPG', hint: 'per halaman', accept: PDF_T },
   { id: 'img2pdf', cat: 'img', label: 'JPG/PNG → PDF', hint: 'gabung gambar', accept: IMG_T, multi: true },
-  { id: 'img', cat: 'img', label: 'Ubah gambar', hint: 'png · jpg · webp', accept: IMG_T, opts: [['fmt', 'select', 'Ke format', TARGETS.image.filter((t) => t !== 'pdf')]] },
+  { id: 'img', cat: 'img', label: 'Ubah gambar', hint: 'png · jpg · webp · batch', accept: IMG_T, multi: true, opts: [['fmt', 'select', 'Ke format', TARGETS.image.filter((t) => t !== 'pdf')], ['max', 'text', 'Sisi maks (px)', 'kosong = asli'], ['target', 'text', 'Target KB', 'kosong = tanpa batas']] },
   { id: 'audio', cat: 'av', label: 'Ubah audio', hint: '→ WAV', accept: 'audio/*' },
   { id: 'video', cat: 'av', label: 'Ubah video', hint: '→ webm / mp4', accept: 'video/*', opts: [['fmt', 'select', 'Ke format', TARGETS.video]] },
   { id: 'doc', cat: 'doc', label: 'Word → PDF/teks', hint: 'docx → txt · html · pdf', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
@@ -440,13 +440,17 @@ window.addEventListener('keydown', edKey);
 
 async function buildEditor(file) {
   const lib = await pdfjs();
-  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
-  const urls = (await renderPages(file, 'image/jpeg', 0.5, 0.6)).map((b) => URL.createObjectURL(b));
+  // pdf.js transfers (detaches) the buffer it is given, so hand it copies and keep `bytes` intact
+  // for re-rendering thumbnails and for pdf-lib on export.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const doc = await lib.getDocument({ data: bytes.slice() }).promise;
+  const urlMap = new Map();
+  urlMap.set(bytes, (await renderPages({ arrayBuffer: async () => bytes.slice() }, 'image/jpeg', 0.5, 0.6)).map((b) => URL.createObjectURL(b)));
 
   epages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const v = (await doc.getPage(i)).view;
-    epages.push({ id: `pg${++edSeq}`, src: i - 1, size: [v[2] - v[0], v[3] - v[1]], rot: 0 });
+    epages.push({ id: `pg${++edSeq}`, src: i - 1, size: [v[2] - v[0], v[3] - v[1]], rot: 0, bytes, pdoc: doc });
   }
   edActive = 0;
 
@@ -526,6 +530,42 @@ async function buildEditor(file) {
   fileIn.accept = 'image/*';
   fileIn.hidden = true;
 
+  const pdfIn = document.createElement('input');
+  pdfIn.type = 'file';
+  pdfIn.accept = '.pdf,application/pdf';
+  pdfIn.hidden = true;
+  pdfIn.onchange = async () => {
+    const f = pdfIn.files?.[0];
+    pdfIn.value = '';
+    if (!f) return;
+    const imp = await pdfjs();
+    const b = new Uint8Array(await f.arrayBuffer());
+    const d = await imp.getDocument({ data: b.slice() }).promise;
+    mark();
+    urlMap.set(b, (await renderPages({ arrayBuffer: async () => b.slice() }, 'image/jpeg', 0.5, 0.6)).map((x) => URL.createObjectURL(x)));
+    for (let i = 1; i <= d.numPages; i++) {
+      const v = (await d.getPage(i)).view;
+      epages.push({ id: `pg${++edSeq}`, src: i - 1, size: [v[2] - v[0], v[3] - v[1]], rot: 0, bytes: b, pdoc: d });
+    }
+    paint();
+  };
+
+  const impBtn = document.createElement('button');
+  impBtn.type = 'button';
+  impBtn.textContent = '＋ Impor PDF';
+  impBtn.title = 'Tambah halaman dari PDF lain';
+  impBtn.onclick = () => pdfIn.click();
+
+  const dateBtn = document.createElement('button');
+  dateBtn.type = 'button';
+  dateBtn.textContent = '📅 Tanggal';
+  dateBtn.title = 'Cap tanggal hari ini';
+  dateBtn.onclick = () => {
+    const [W] = dSize(epages[edActive]);
+    mark();
+    addTo({ page: epages[edActive].id, type: 'text', x: Math.max(0, W - 130), y: 24, w: 100, h: 16, size: 11, text: new Date().toLocaleDateString('id-ID') });
+  };
+
   // Signature pad: pixels stay transparent so the pasted PNG does not white out the page.
   const pad = document.createElement('div');
   pad.className = 'signpad';
@@ -540,7 +580,23 @@ async function buildEditor(file) {
   const usePad = document.createElement('button');
   usePad.type = 'button';
   usePad.textContent = 'Tempel ke halaman';
-  pad.append(pc, usePad);
+  const sigBox = document.createElement('input');
+  sigBox.type = 'checkbox';
+  sigBox.id = 'edsig-save';
+  sigBox.checked = true;
+  const sigLbl = document.createElement('label');
+  sigLbl.className = 'muted';
+  sigLbl.htmlFor = 'edsig-save';
+  sigLbl.append(sigBox, document.createTextNode(' simpan'));
+  const sigUse = document.createElement('button');
+  sigUse.type = 'button';
+  sigUse.textContent = 'Tanda tangan tersimpan';
+  sigUse.hidden = !localStorage.getItem('edsig');
+  sigUse.onclick = () => {
+    const data = localStorage.getItem('edsig')?.split(',')[1];
+    if (data) addImage(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)), 300, 100);
+  };
+  pad.append(pc, usePad, sigLbl, sigUse);
 
   const btns = {};
   for (const [mode, label] of [['select', 'Pilih'], ['text', 'Teks'], ['rect', 'Whiteout'], ['ink', 'Coret'], ['image', 'Gambar'], ['sign', 'Tanda tangan']]) {
@@ -569,7 +625,7 @@ async function buildEditor(file) {
     edSel = null;
     paintEls();
   };
-  bar.append(...Object.values(btns), del, sizeSel, inkSel, zoomSel, rotBtn, undoBtn, redoBtn, dupeBtn, fileIn);
+  bar.append(...Object.values(btns), del, sizeSel, inkSel, zoomSel, rotBtn, undoBtn, redoBtn, dupeBtn, impBtn, dateBtn, fileIn, pdfIn);
   box.append(bar, body, pad);
   opts.append(box);
 
@@ -743,14 +799,14 @@ async function buildEditor(file) {
       fig.draggable = true;
       fig.dataset.i = i;
       const im = document.createElement('img');
-      if (p.src != null) im.src = urls[p.src];
+      if (p.src != null) im.src = urlMap.get(p.bytes)?.[p.src];
       im.alt = `Halaman ${i + 1}`;
       const cap = document.createElement('figcaption');
       cap.textContent = `${i + 1}`;
       const row = document.createElement('div');
       row.className = 'thumb-btns';
       for (const [label, title, fn] of [
-        ['⧉', 'Duplikat', () => epages.splice(i + 1, 0, { id: `pg${++edSeq}`, src: p.src, size: p.size, rot: p.rot })],
+        ['⧉', 'Duplikat', () => epages.splice(i + 1, 0, { id: `pg${++edSeq}`, src: p.src, size: p.size, rot: p.rot, bytes: p.bytes, pdoc: p.pdoc })],
         ['✕', 'Hapus', () => {
           elements = elements.filter((e) => e.page !== p.id);
           epages.splice(i, 1);
@@ -791,7 +847,7 @@ async function buildEditor(file) {
     canvas.style.width = `${Math.round(edPageSize[0] * edScale)}px`;
     canvas.style.height = `${Math.round(edPageSize[1] * edScale)}px`;
     const nodes = [];
-    if (pg.src != null) nodes.push(await renderOne(doc, pg.src, 1.5, pg.rot));
+    if (pg.src != null) nodes.push(await renderOne(pg.pdoc ?? doc, pg.src, 1.5, pg.rot));
     nodes.push(layer);
     canvas.replaceChildren(...nodes);
     paintEls();
@@ -866,8 +922,11 @@ async function buildEditor(file) {
   };
   pc.onpointerup = () => { padDown = false; };
   usePad.onclick = async () => {
-    const blob = await new Promise((r) => pc.toBlob(r, 'image/png'));
-    addImage(new Uint8Array(await blob.arrayBuffer()), 300, 100);
+    const url = pc.toDataURL('image/png');
+    if (sigBox.checked) {
+      try { localStorage.setItem('edsig', url); sigUse.hidden = false; } catch { /* quota */ }
+    }
+    addImage(Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)), 300, 100);
     pad.hidden = true;
   };
 
@@ -878,13 +937,19 @@ async function buildEditor(file) {
 /** Flatten the editor state into a new PDF: copy pages verbatim, then draw elements on top. */
 async function exportEditor(file) {
   const { PDFDocument, StandardFonts, rgb, degrees } = await pdflib();
-  const src = await loadPdf(file);
   const out = await PDFDocument.create();
   const font = await out.embedFont(StandardFonts.Helvetica);
-  const first = epages[0];
-  if (!first) throw new Error('Tidak ada halaman');
+  if (!epages[0]) throw new Error('Tidak ada halaman');
+  // Pages may come from several source PDFs (import), so load each distinct one lazily.
+  const sources = new Map();
+  const srcOf = async (p) => {
+    if (!p.bytes) return null;
+    if (!sources.has(p.bytes)) sources.set(p.bytes, await PDFDocument.load(p.bytes, { ignoreEncryption: true }));
+    return sources.get(p.bytes);
+  };
   for (const p of epages) {
-    if (p.src == null) out.addPage(p.size);
+    const src = await srcOf(p);
+    if (p.src == null || !src) out.addPage(p.size);
     else out.addPage((await out.copyPages(src, [p.src]))[0]);
   }
   epages.forEach((p, i) => { if (p.rot) out.getPage(i).setRotation(degrees(p.rot)); });
@@ -998,8 +1063,10 @@ function chooseFiles(list) {
     go.onclick = () => run(() => imagesToPdf(picked));
   } else if (tool.id === 'pdf2jpg') {
     go.onclick = () => run(() => pdfToImages(picked[0]));
-  } else if (['img', 'video', 'audio', 'doc'].includes(tool.id)) {
-    const kind = tool.id === 'img' ? 'image' : tool.id;
+  } else if (tool.id === 'img') {
+    go.onclick = () => run(() => convertImages(picked, read));
+  } else if (['video', 'audio', 'doc'].includes(tool.id)) {
+    const kind = tool.id;
     go.onclick = () => run(() => convertOne(picked[0], kind, read.fmt?.() ?? TARGETS[kind][0]));
   } else if (tool.id === 'urut') {
     go.onclick = () => run(() => pdfTool('urut', picked, read));
@@ -1085,25 +1152,37 @@ function convertOne(file, kind, fmt) {
 }
 
 // ---------- Image ----------
-async function convertImage(file, fmt) {
+async function convertImage(file, fmt, opt = {}) {
   const img = await createImageBitmap(file);
   const base = baseName(file.name);
+  const k = opt.max > 0 ? Math.min(1, opt.max / Math.max(img.width, img.height)) : 1;
+  const w = Math.max(1, Math.round(img.width * k));
+  const h = Math.max(1, Math.round(img.height * k));
 
   if (fmt === 'pdf') {
     // JPEG is the only pixel format a minimal PDF can embed directly.
     const c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
-    c.getContext('2d').drawImage(img, 0, 0);
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
     const jpegBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-    return { name: `${base}.pdf`, blob: jpegToPdf(new Uint8Array(await jpegBlob.arrayBuffer()), img.width, img.height) };
+    return { name: `${base}.pdf`, blob: jpegToPdf(new Uint8Array(await jpegBlob.arrayBuffer()), w, h) };
   }
 
   const c = document.createElement('canvas');
-  c.width = img.width; c.height = img.height;
-  c.getContext('2d').drawImage(img, 0, 0);
-  const blob = await new Promise((r) => c.toBlob(r, MIME[fmt], 0.92));
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(img, 0, 0, w, h);
+  const blob = await encodeUnder(c, MIME[fmt], opt.target);
   if (!blob) throw new Error(`Browser tidak mendukung ${fmt.toUpperCase()}`);
   return { name: `${base}.${fmt === 'jpeg' ? 'jpg' : fmt}`, blob };
+}
+
+/** Convert one or many images; several inputs come back as a list of downloads. */
+async function convertImages(files, read) {
+  const fmt = read.fmt?.() ?? 'jpeg';
+  const opt = { max: parseInt(read.max?.() ?? '', 10) || 0, target: parseInt(read.target?.() ?? '', 10) || 0 };
+  const out = [];
+  for (const f of files) out.push(await convertImage(f, fmt, opt));
+  return out.length === 1 ? out[0] : { links: out };
 }
 
 // ---------- Audio ----------
@@ -1168,9 +1247,70 @@ async function renderPages(file, type, scale = 2, quality = 0.92) {
   return out;
 }
 
-/** Rasterize pages to JPEG at a mild downscale to shrink image-heavy PDFs. */
-async function rasterPages(file, type, quality = 0.7) {
-  return renderPages(file, type, quality < 0.6 ? 1.2 : 1.6, quality);
+/** Rasterize every page to a canvas (no encode) so compress can re-encode cheaply. */
+async function rasterCanvasPages(file, scale, gray = false) {
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const vp = page.getViewport({ scale });
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(vp.width));
+    c.height = Math.max(1, Math.ceil(vp.height));
+    const ctx = c.getContext('2d');
+    if (gray) ctx.filter = 'grayscale(1)';
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    out.push(c);
+  }
+  return out;
+}
+
+/** Bounding box + coverage of non-white pixels on a canvas (scan pages for auto-crop/blank). */
+function inkStats(ctx, w, h) {
+  const d = ctx.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const k = (y * w + x) * 4;
+      if (d[k + 3] < 16) continue;
+      if (d[k] < 245 || d[k + 1] < 245 || d[k + 2] < 245) {
+        n++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+  }
+  return x1 < 0 ? { n: 0, ratio: 0, x0, y0, x1, y1, w: 0, h: 0 } : { n, ratio: n / (w * h), x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+/** Rasterize given 0-based pages small (one pdf.js load) and measure ink; pt = px / scale. */
+async function inkPages(file, pages, scale = 0.5) {
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [];
+  for (const i of pages) {
+    const page = await doc.getPage(i + 1);
+    const vp = page.getViewport({ scale });
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(vp.width)); c.height = Math.max(1, Math.ceil(vp.height));
+    const ctx = c.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    out.push({ ...inkStats(ctx, c.width, c.height), scale });
+  }
+  return out;
+}
+
+/** Re-encode a canvas down to <= targetKB by lowering JPEG quality (returns original on give-up). */
+async function encodeUnder(canvas, type, targetKB) {
+  let blob = await new Promise((r) => canvas.toBlob(r, type, 0.92));
+  if (!targetKB) return blob;
+  let q = 0.92;
+  while (blob && blob.size > targetKB * 1024 && q > 0.28) {
+    q -= 0.12;
+    blob = await new Promise((r) => canvas.toBlob(r, type, q));
+  }
+  return blob;
 }
 
 async function convertPdf(file, fmt = 'png') {
@@ -1210,17 +1350,49 @@ async function pdfTool(id, files, read) {
   }
 
   if (id === 'compress') {
-    const q = +(read.q?.() ?? 0.7);
-    const pages = await rasterPages(files[0], 'image/jpeg', q);
-    return { name: `${first}-kompres.pdf`, blob: await pagesToPdf(pages) };
+    const gray = read.gray?.() === '1';
+    const target = Math.max(0, parseInt(read.target?.() ?? '', 10) || 0);
+    const enc = async (cvs, q) => pagesToPdf(await Promise.all(cvs.map((c) => new Promise((r) => c.toBlob(r, 'image/jpeg', q)))));
+    let scale = 1.6;
+    let canvases = await rasterCanvasPages(files[0], scale, gray);
+    let q = +(read.q?.() ?? 0.7);
+    let blob = await enc(canvases, q);
+    // Canvas is rendered once; only the (cheap) JPEG encode is repeated, with one extra downscale round.
+    // ponytail: best-effort — floors at JPEG q0.3 / scale 0.35, so very small targets may be missed.
+    for (let round = 0; round < 3 && target && blob.size > target * 1024; round++) {
+      while (q > 0.3 && blob.size > target * 1024) {
+        q = Math.max(0.3, q - 0.15);
+        blob = await enc(canvases, q);
+      }
+      if (blob.size > target * 1024) {
+        scale = Math.max(0.35, scale * 0.6);
+        canvases = await rasterCanvasPages(files[0], scale, gray);
+        q = 0.5;
+        blob = await enc(canvases, q);
+      }
+    }
+    return { name: `${first}-kompres.pdf`, blob };
   }
 
   if (id === 'crop') {
     const m = Math.max(0, +read.m() || 0);
     const doc = await loadPdf(files[0]);
-    doc.getPages().forEach((p) => {
+    const boxes = read.mode?.() === 'auto' ? await inkPages(files[0], [...doc.getPageIndices()]) : null;
+    doc.getPages().forEach((p, i) => {
       const { width, height } = p.getMediaBox();
-      const box = { x: m, y: m, width: Math.max(1, width - 2 * m), height: Math.max(1, height - 2 * m) };
+      let box = { x: m, y: m, width: Math.max(1, width - 2 * m), height: Math.max(1, height - 2 * m) };
+      const b = boxes?.[i];
+      if (b && b.n) {
+        const k = 1 / b.scale;
+        const x = Math.max(0, b.x0 * k - m);
+        const y = Math.max(0, height - (b.y0 + b.h) * k - m);
+        box = {
+          x,
+          y,
+          width: Math.max(1, Math.min(width - x, b.w * k + 2 * m)),
+          height: Math.max(1, Math.min(height - y, b.h * k + 2 * m)),
+        };
+      }
       p.setCropBox(box.x, box.y, box.width, box.height);
     });
     return { name: `${first}-crop.pdf`, blob: await savePdf(doc) };
@@ -1282,8 +1454,13 @@ async function pdfTool(id, files, read) {
 
   if (id === 'kosong') {
     if ((read.mode?.() ?? 'add') === 'del') {
+      const th = Math.max(0, +read.th?.() || 0);
+      const ink = th ? await inkPages(files[0], [...Array(total).keys()]) : null;
       const kill = [];
-      for (let i = 0; i < total; i++) if (await pageIsBlank(src, i)) kill.push(i);
+      for (let i = 0; i < total; i++) {
+        const blank = ink ? ink[i].ratio * 100 <= th : await pageIsBlank(src, i);
+        if (blank) kill.push(i);
+      }
       if (!kill.length) throw new Error('Tidak ada halaman kosong yang terdeteksi');
       if (kill.length === total) throw new Error('Semua halaman terdeteksi kosong — dibatalkan');
       for (const i of kill.reverse()) src.removePage(i);
