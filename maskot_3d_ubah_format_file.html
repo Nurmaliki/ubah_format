@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maskot 3D Ubah Format File</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-[#F5F7FA] transition-colors duration-500" id="app-body">
+
+    <!-- Container Canvas 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- Kontrol UI Minimalis di Pojok Bawah -->
+    <div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5 p-2 rounded-2xl glass-panel bg-white/80 dark:bg-slate-800/80 shadow-lg border border-slate-200/70">
+        <!-- Tombol Aksi Sihir / Lompat -->
+        <button id="btn-magic" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#1E88E5] to-[#2979FF] hover:from-[#1976D2] hover:to-[#1E88E5] text-white font-semibold text-sm shadow-md shadow-blue-500/25 active:scale-95 transition-all cursor-pointer">
+            <svg class="w-4 h-4 text-[#FFC107]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2L14.8 8.8L22 9.5L16.5 14.2L18.2 21.3L12 17.5L5.8 21.3L7.5 14.2L2 9.5L9.2 8.8L12 2Z"/>
+            </svg>
+            <span>Lompat & Sihir</span>
+        </button>
+
+        <!-- Tombol Reset Kamera -->
+        <button id="btn-reset" title="Reset Posisi Kamera" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-all cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+        </button>
+
+        <!-- Tombol Toggle Tema Terang / Gelap -->
+        <button id="btn-theme" title="Ubah Latar Terang/Gelap" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-all cursor-pointer">
+            <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            <svg id="icon-sun" class="w-5 h-5 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        // Konfigurasi Warna Desain Sesuai Logo
+        const PALETTE = {
+            navy: 0x162E44,
+            blue: 0x1E88E5,
+            lightBlue: 0xBBDEFB,
+            docBody: 0xE3F2FD,
+            mint: 0x48C9B0,
+            mintDark: 0x26A69A,
+            yellow: 0xFFC107,
+            yellowBadge: 0xFBC02D,
+            coral: 0xFF6E40,
+            white: 0xFFFFFF,
+            paperSide: 0xDCE6F2,
+            cheek: 0xFF9AA2,
+            bgLight: 0xF5F7FA,
+            bgDark: 0x0F172A,
+            shadowLight: 0xD8E2EE,
+            shadowDark: 0x060913
+        };
+
+        let scene, camera, renderer, controls;
+        let mascotGroup, leftFileGroup, rightFileGroup, arrowsGroup, sparklesGroup, burstGroup;
+        let rightArmGroup, leftArmGroup, leftLegGroup, rightLegGroup, wandStar, groundShadow;
+        let isDarkMode = false;
+        let magicBurstTimer = 0;
+        let jumpBoost = 0;
+        const burstParticles = [];
+        const floatingSparkles = [];
+
+        // Helper: Membuat Tekstur Badge Bulat (DOC, PDF, JPG, MP4)
+        function createBadgeTexture(text, bgColorHex, textColorHex = '#FFFFFF', borderColorHex = '#162E44') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 112;
+            const ctx = canvas.getContext('2d');
+
+            const pad = 8;
+            const w = canvas.width - pad * 2;
+            const h = canvas.height - pad * 2;
+            const r = 24;
+
+            // Gambar kotak rounded
+            ctx.beginPath();
+            ctx.moveTo(pad + r, pad);
+            ctx.lineTo(pad + w - r, pad);
+            ctx.quadraticCurveTo(pad + w, pad, pad + w, pad + r);
+            ctx.lineTo(pad + w, pad + h - r);
+            ctx.quadraticCurveTo(pad + w, pad + h, pad + w - r, pad + h);
+            ctx.lineTo(pad + r, pad + h);
+            ctx.quadraticCurveTo(pad, pad + h, pad, pad + h - r);
+            ctx.lineTo(pad, pad + r);
+            ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+            ctx.closePath();
+
+            ctx.fillStyle = bgColorHex;
+            ctx.fill();
+
+            ctx.lineWidth = 10;
+            ctx.strokeStyle = borderColorHex;
+            ctx.stroke();
+
+            // Teks Format
+            ctx.fillStyle = textColorHex;
+            ctx.font = 'bold 54px "Plus Jakarta Sans", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 3);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.anisotropy = 4;
+            return texture;
+        }
+
+        // Helper: Membuat Tekstur Bayangan Lantai Lembut
+        function createShadowTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 120);
+            grad.addColorStop(0, 'rgba(22, 46, 68, 0.22)');
+            grad.addColorStop(0.6, 'rgba(22, 46, 68, 0.08)');
+            grad.addColorStop(1, 'rgba(22, 46, 68, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 256);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // Helper: Membuat Shape Kertas dengan Sudut Kanan Atas Terlipat
+        function createFoldedPaperGeometry(width, height, depth, foldSize) {
+            const r = 0.16;
+            const hw = width / 2;
+            const hh = height / 2;
+            const shape = new THREE.Shape();
+
+            shape.moveTo(-hw + r, -hh);
+            shape.lineTo(hw - r, -hh);
+            shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+            shape.lineTo(hw, hh - foldSize);
+            shape.lineTo(hw - foldSize, hh);
+            shape.lineTo(-hw + r, hh);
+            shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+            shape.lineTo(-hw, -hh + r);
+            shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+
+            const extrudeSettings = {
+                depth: depth,
+                bevelEnabled: true,
+                bevelSegments: 3,
+                steps: 1,
+                bevelSize: 0.03,
+                bevelThickness: 0.03
+            };
+
+            const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+            geo.center();
+            return geo;
+        }
+
+        // Helper: Membuat Segitiga Lipatan Sudut Kertas
+        function createCornerFlap(width, height, depth, foldSize, colorHex) {
+            const hw = width / 2;
+            const hh = height / 2;
+            const flapShape = new THREE.Shape();
+            flapShape.moveTo(hw - foldSize, hh);
+            flapShape.lineTo(hw - foldSize, hh - foldSize + 0.04);
+            flapShape.quadraticCurveTo(hw - foldSize, hh - foldSize, hw - foldSize + 0.04, hh - foldSize);
+            flapShape.lineTo(hw, hh - foldSize);
+            flapShape.closePath();
+
+            const flapGeo = new THREE.ExtrudeGeometry(flapShape, {
+                depth: 0.03,
+                bevelEnabled: true,
+                bevelSize: 0.015,
+                bevelThickness: 0.015
+            });
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                roughness: 0.4
+            });
+            const mesh = new THREE.Mesh(flapGeo, mat);
+            mesh.position.z = depth / 2 + 0.025;
+
+            // Garis tepi navy pada lipatan
+            const edges = new THREE.EdgesGeometry(flapGeo, 25);
+            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: PALETTE.navy, linewidth: 2 }));
+            mesh.add(line);
+
+            return mesh;
+        }
+
+        // Helper: Membuat Bintang 4-Sudut (Sparkle) 3D
+        function createFourPointStar(size, depth, colorHex) {
+            const shape = new THREE.Shape();
+            const inner = size * 0.32;
+            shape.moveTo(0, size);
+            shape.quadraticCurveTo(0, 0, size, 0);
+            shape.quadraticCurveTo(0, 0, 0, -size);
+            shape.quadraticCurveTo(0, 0, -size, 0);
+            shape.quadraticCurveTo(0, 0, 0, size);
+
+            const geo = new THREE.ExtrudeGeometry(shape, {
+                depth: depth,
+                bevelEnabled: true,
+                bevelSegments: 2,
+                bevelSize: size * 0.06,
+                bevelThickness: depth * 0.4
+            });
+            geo.center();
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.25,
+                roughness: 0.3
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        // Helper: Membuat Bintang 5-Sudut (Tongkat Sihir)
+        function createFivePointStar(outerR, innerR, depth, colorHex) {
+            const shape = new THREE.Shape();
+            for (let i = 0; i < 10; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const angle = (i * Math.PI) / 5 + Math.PI / 2;
+                const x = Math.cos(angle) * r;
+                const y = Math.sin(angle) * r;
+                if (i === 0) shape.moveTo(x, y);
+                else shape.lineTo(x, y);
+            }
+            shape.closePath();
+
+            const geo = new THREE.ExtrudeGeometry(shape, {
+                depth: depth,
+                bevelEnabled: true,
+                bevelSegments: 2,
+                bevelSize: 0.02,
+                bevelThickness: 0.02
+            });
+            geo.center();
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: 0xFF9800,
+                emissiveIntensity: 0.3,
+                roughness: 0.25
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        // 1. Membangun Karakter Kertas Utama (3D Mascot)
+        function buildMascot() {
+            mascotGroup = new THREE.Group();
+
+            const w = 1.65;
+            const h = 2.05;
+            const d = 0.24;
+            const fold = 0.42;
+
+            // Badan Utama Kertas Putih
+            const bodyGeo = createFoldedPaperGeometry(w, h, d, fold);
+            // Beri efek lengkungan lembut pada vertex kertas
+            const pos = bodyGeo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const y = pos.getY(i);
+                const x = pos.getX(i);
+                const bend = Math.sin((y / h) * Math.PI) * 0.08 - Math.abs(x) * 0.04;
+                pos.setZ(i, pos.getZ(i) + bend);
+            }
+            bodyGeo.computeVertexNormals();
+
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: PALETTE.white,
+                roughness: 0.35,
+                metalness: 0.02
+            });
+            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+            mascotGroup.add(bodyMesh);
+
+            // Tumpukan lembar kertas tipis di belakang untuk efek 3D berlapis
+            const backSheetGeo = createFoldedPaperGeometry(w * 0.98, h * 0.98, 0.08, fold * 0.9);
+            const backSheetMat = new THREE.MeshStandardMaterial({ color: PALETTE.paperSide, roughness: 0.5 });
+            const backSheet = new THREE.Mesh(backSheetGeo, backSheetMat);
+            backSheet.position.set(-0.08, 0.04, -0.14);
+            backSheet.rotation.z = 0.04;
+            mascotGroup.add(backSheet);
+
+            // Lipatan Sudut Kanan Atas
+            const flap = createCornerFlap(w, h, d, fold, 0xE3ECF5);
+            flap.position.z += 0.04;
+            mascotGroup.add(flap);
+
+            // Wajah Karakter (Kacamata, Mata, Pipi, Mulut)
+            const faceGroup = new THREE.Group();
+            faceGroup.position.set(0, 0.22, d / 2 + 0.11);
+
+            const navyMat = new THREE.MeshStandardMaterial({ color: PALETTE.navy, roughness: 0.3 });
+            const whiteMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+
+            // Bingkai Kacamata Bulat Kiri & Kanan
+            const lensGeo = new THREE.TorusGeometry(0.24, 0.032, 16, 36);
+            const leftFrame = new THREE.Mesh(lensGeo, navyMat);
+            leftFrame.position.set(-0.31, 0.05, 0.03);
+            const rightFrame = new THREE.Mesh(lensGeo, navyMat);
+            rightFrame.position.set(0.31, 0.05, 0.03);
+            faceGroup.add(leftFrame, rightFrame);
+
+            // Jembatan Kacamata (Bridge) & Gagang Samping
+            const bridgeGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.16, 12);
+            bridgeGeo.rotateZ(Math.PI / 2);
+            const bridge = new THREE.Mesh(bridgeGeo, navyMat);
+            bridge.position.set(0, 0.07, 0.03);
+            faceGroup.add(bridge);
+
+            // Mata Bulat Besar & Kilauan Putih
+            const eyeGeo = new THREE.SphereGeometry(0.135, 24, 24);
+            eyeGeo.scale(1, 1.08, 0.45);
+            const leftEye = new THREE.Mesh(eyeGeo, navyMat);
+            leftEye.position.set(-0.29, 0.04, 0.01);
+            const rightEye = new THREE.Mesh(eyeGeo, navyMat);
+            rightEye.position.set(0.29, 0.04, 0.01);
+            faceGroup.add(leftEye, rightEye);
+
+            // Kilauan Mata (Eye Highlights)
+            const hlBigGeo = new THREE.SphereGeometry(0.042, 12, 12);
+            const hlSmallGeo = new THREE.SphereGeometry(0.02, 10, 10);
+
+            const lHl1 = new THREE.Mesh(hlBigGeo, whiteMat);
+            lHl1.position.set(-0.33, 0.08, 0.065);
+            const lHl2 = new THREE.Mesh(hlSmallGeo, whiteMat);
+            lHl2.position.set(-0.25, 0.01, 0.065);
+
+            const rHl1 = new THREE.Mesh(hlBigGeo, whiteMat);
+            rHl1.position.set(0.25, 0.08, 0.065);
+            const rHl2 = new THREE.Mesh(hlSmallGeo, whiteMat);
+            rHl2.position.set(0.33, 0.01, 0.065);
+            faceGroup.add(lHl1, lHl2, rHl1, rHl2);
+
+            // Alis Kecil Lucu
+            const browGeo = new THREE.TorusGeometry(0.09, 0.018, 10, 20, Math.PI * 0.75);
+            const leftBrow = new THREE.Mesh(browGeo, navyMat);
+            leftBrow.position.set(-0.31, 0.34, 0.02);
+            leftBrow.rotation.z = 0.35;
+            const rightBrow = new THREE.Mesh(browGeo, navyMat);
+            rightBrow.position.set(0.31, 0.34, 0.02);
+            rightBrow.rotation.z = 0.42;
+            faceGroup.add(leftBrow, rightBrow);
+
+            // Pipi Merona Pink Lembut
+            const cheekGeo = new THREE.SphereGeometry(0.11, 20, 20);
+            cheekGeo.scale(1.25, 0.75, 0.25);
+            const cheekMat = new THREE.MeshBasicMaterial({ color: PALETTE.cheek, transparent: true, opacity: 0.75 });
+            const leftCheek = new THREE.Mesh(cheekGeo, cheekMat);
+            leftCheek.position.set(-0.43, -0.18, 0.01);
+            const rightCheek = new THREE.Mesh(cheekGeo, cheekMat);
+            rightCheek.position.set(0.43, -0.18, 0.01);
+            faceGroup.add(leftCheek, rightCheek);
+
+            // Mulut Tersenyum Ceria (D-shape)
+            const mouthShape = new THREE.Shape();
+            mouthShape.moveTo(-0.14, 0);
+            mouthShape.lineTo(0.14, 0);
+            mouthShape.absarc(0, 0, 0.14, 0, Math.PI, true);
+            const mouthGeo = new THREE.ExtrudeGeometry(mouthShape, { depth: 0.02, bevelEnabled: false });
+            const mouthMesh = new THREE.Mesh(mouthGeo, navyMat);
+            mouthMesh.position.set(0, -0.17, 0.01);
+            faceGroup.add(mouthMesh);
+
+            // Lidah Pink Kecil di Dalam Mulut
+            const tongueShape = new THREE.Shape();
+            tongueShape.absarc(0, -0.07, 0.075, 0, Math.PI, false);
+            const tongueGeo = new THREE.ExtrudeGeometry(tongueShape, { depth: 0.022, bevelEnabled: false });
+            const tongueMesh = new THREE.Mesh(tongueGeo, new THREE.MeshBasicMaterial({ color: 0xFF6B81 }));
+            tongueMesh.position.set(0, -0.18, 0.015);
+            faceGroup.add(tongueMesh);
+
+            mascotGroup.add(faceGroup);
+
+            // Garis-garis Teks Abu-abu Lembut di Perut Kertas
+            const lineMat = new THREE.MeshStandardMaterial({ color: 0xC5D3E3, roughness: 0.5 });
+            const lineWidths = [0.95, 0.85, 0.65];
+            lineWidths.forEach((lw, idx) => {
+                const lGeo = new THREE.BoxGeometry(lw, 0.048, 0.03);
+                const lMesh = new THREE.Mesh(lGeo, lineMat);
+                lMesh.position.set(- (0.95 - lw) / 2, -0.42 - idx * 0.16, d / 2 + 0.08);
+                mascotGroup.add(lMesh);
+            });
+
+            // Tangan Kiri (Melambai Santai)
+            leftArmGroup = new THREE.Group();
+            leftArmGroup.position.set(-w / 2 - 0.02, -0.1, 0.05);
+            const lArmCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(-0.25, -0.12, 0.05),
+                new THREE.Vector3(-0.42, -0.32, 0.1)
+            ]);
+            const lArmMesh = new THREE.Mesh(new THREE.TubeGeometry(lArmCurve, 16, 0.065, 12, false), bodyMat);
+            const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), bodyMat);
+            lHand.position.set(-0.42, -0.32, 0.1);
+            leftArmGroup.add(lArmMesh, lHand);
+            mascotGroup.add(leftArmGroup);
+
+            // Tangan Kanan + Tongkat Sihir (Magic Wand)
+            rightArmGroup = new THREE.Group();
+            rightArmGroup.position.set(w / 2 + 0.02, -0.05, 0.05);
+            const rArmCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0.26, 0.05, 0.08),
+                new THREE.Vector3(0.42, 0.25, 0.14)
+            ]);
+            const rArmMesh = new THREE.Mesh(new THREE.TubeGeometry(rArmCurve, 16, 0.065, 12, false), bodyMat);
+            const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), bodyMat);
+            rHand.position.set(0.42, 0.25, 0.14);
+            rightArmGroup.add(rArmMesh, rHand);
+
+            // Tongkat Sihir
+            const wandGroup = new THREE.Group();
+            wandGroup.position.set(0.42, 0.25, 0.14);
+            wandGroup.rotation.z = 0.12;
+
+            const stickGeo = new THREE.CylinderGeometry(0.026, 0.032, 0.78, 12);
+            const stickMat = new THREE.MeshStandardMaterial({ color: 0x8D5524, roughness: 0.4 });
+            const stick = new THREE.Mesh(stickGeo, stickMat);
+            stick.position.y = 0.35;
+            wandGroup.add(stick);
+
+            wandStar = createFivePointStar(0.22, 0.095, 0.08, PALETTE.yellow);
+            wandStar.position.y = 0.78;
+            wandGroup.add(wandStar);
+
+            rightArmGroup.add(wandGroup);
+            mascotGroup.add(rightArmGroup);
+
+            // Kaki & Sepatu Sneakers Biru-Putih
+            function createLegWithSneaker(isRight) {
+                const legGroup = new THREE.Group();
+                const dir = isRight ? 1 : -1;
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0),
+                    new THREE.Vector3(dir * 0.08, -0.22, 0.05),
+                    new THREE.Vector3(dir * 0.14, -0.42, 0.12)
+                ]);
+                const legMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.065, 12, false), bodyMat);
+                legGroup.add(legMesh);
+
+                // Sepatu Sneakers
+                const shoeGroup = new THREE.Group();
+                shoeGroup.position.set(dir * 0.16, -0.46, 0.18);
+                shoeGroup.rotation.y = isRight ? 0.35 : -0.25;
+                shoeGroup.rotation.x = isRight ? -0.2 : 0.15;
+
+                const shoeUpper = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.17, 20, 16),
+                    new THREE.MeshStandardMaterial({ color: PALETTE.blue, roughness: 0.35 })
+                );
+                shoeUpper.scale.set(0.95, 0.78, 1.45);
+
+                const shoeSole = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.165, 0.17, 0.07, 20),
+                    bodyMat
+                );
+                shoeSole.scale.set(0.98, 1, 1.45);
+                shoeSole.position.y = -0.07;
+
+                // Tali sepatu putih
+                const lace1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.04), bodyMat);
+                lace1.position.set(0, 0.08, 0.08);
+                lace1.rotation.x = 0.3;
+
+                shoeGroup.add(shoeUpper, shoeSole, lace1);
+                legGroup.add(shoeGroup);
+                return legGroup;
+            }
+
+            leftLegGroup = createLegWithSneaker(false);
+            leftLegGroup.position.set(-0.36, -h / 2 + 0.02, 0);
+            rightLegGroup = createLegWithSneaker(true);
+            rightLegGroup.position.set(0.36, -h / 2 + 0.02, 0);
+            mascotGroup.add(leftLegGroup, rightLegGroup);
+
+            mascotGroup.rotation.z = 0.05;
+            scene.add(mascotGroup);
+        }
+
+        // 2. Membangun Ikon File Pendukung (Kiri: DOC/PDF, Kanan: JPG/MP4)
+        function buildFloatingFiles() {
+            // --- SISI KIRI: Dokumen Biru Muda + Badge DOC & PDF ---
+            leftFileGroup = new THREE.Group();
+            leftFileGroup.position.set(-2.35, -0.05, -0.15);
+            leftFileGroup.rotation.set(0.05, 0.25, 0.12);
+
+            const docGeo = createFoldedPaperGeometry(1.15, 1.45, 0.14, 0.3);
+            const docMat = new THREE.MeshStandardMaterial({ color: PALETTE.lightBlue, roughness: 0.35 });
+            const docMesh = new THREE.Mesh(docGeo, docMat);
+            leftFileGroup.add(docMesh);
+
+            const docFlap = createCornerFlap(1.15, 1.45, 0.14, 0.3, 0x90CAF9);
+            leftFileGroup.add(docFlap);
+
+            // Ikon kotak kecil & garis teks di dalam kartu DOC
+            const miniBox = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 0.32, 0.03),
+                new THREE.MeshStandardMaterial({ color: 0x64B5F6 })
+            );
+            miniBox.position.set(-0.24, 0.28, 0.09);
+            leftFileGroup.add(miniBox);
+
+            for (let i = 0; i < 4; i++) {
+                const l = new THREE.Mesh(
+                    new THREE.BoxGeometry(i < 2 ? 0.36 : 0.72, 0.045, 0.03),
+                    new THREE.MeshStandardMaterial({ color: 0x64B5F6 })
+                );
+                l.position.set(i < 2 ? 0.18 : 0, 0.34 - i * 0.16, 0.09);
+                leftFileGroup.add(l);
+            }
+
+            // Badge "PDF" (Coral)
+            const pdfMat = new THREE.MeshBasicMaterial({
+                map: createBadgeTexture('PDF', '#FF6E40'),
+                transparent: true
+            });
+            const pdfBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.3), pdfMat);
+            pdfBadge.position.set(0.45, 0.12, 0.16);
+            pdfBadge.rotation.z = 0.04;
+            leftFileGroup.add(pdfBadge);
+
+            // Badge "DOC" (Biru)
+            const docBadgeMat = new THREE.MeshBasicMaterial({
+                map: createBadgeTexture('DOC', '#1E88E5'),
+                transparent: true
+            });
+            const docBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.36), docBadgeMat);
+            docBadge.position.set(-0.18, -0.36, 0.18);
+            leftFileGroup.add(docBadge);
+
+            scene.add(leftFileGroup);
+
+            // --- SISI KANAN: Media Hijau Toska + Badge JPG & MP4 ---
+            rightFileGroup = new THREE.Group();
+            rightFileGroup.position.set(2.35, -0.05, -0.15);
+            rightFileGroup.rotation.set(0.05, -0.25, -0.1);
+
+            const mediaGeo = createFoldedPaperGeometry(1.18, 1.45, 0.14, 0.3);
+            const mediaMat = new THREE.MeshStandardMaterial({ color: 0x64D8CB, roughness: 0.35 });
+            const mediaMesh = new THREE.Mesh(mediaGeo, mediaMat);
+            rightFileGroup.add(mediaMesh);
+
+            const mediaFlap = createCornerFlap(1.18, 1.45, 0.14, 0.3, 0x26A69A);
+            rightFileGroup.add(mediaFlap);
+
+            // Frame Ilustrasi Gunung & Matahari
+            const frameBg = new THREE.Mesh(
+                new THREE.BoxGeometry(0.76, 0.56, 0.03),
+                new THREE.MeshStandardMaterial({ color: 0xB2DFDB })
+            );
+            frameBg.position.set(0, 0.16, 0.085);
+            rightFileGroup.add(frameBg);
+
+            // Matahari kuning kecil
+            const sun = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.075, 0.075, 0.035, 20),
+                new THREE.MeshBasicMaterial({ color: PALETTE.yellowBadge })
+            );
+            sun.rotation.x = Math.PI / 2;
+            sun.position.set(0.16, 0.27, 0.105);
+            rightFileGroup.add(sun);
+
+            // Gunung 3D sederhana di dalam frame
+            const mtnShape = new THREE.Shape();
+            mtnShape.moveTo(-0.34, -0.22);
+            mtnShape.lineTo(-0.1, 0.12);
+            mtnShape.lineTo(0.06, -0.05);
+            mtnShape.lineTo(0.18, 0.05);
+            mtnShape.lineTo(0.34, -0.22);
+            mtnShape.closePath();
+            const mtnGeo = new THREE.ExtrudeGeometry(mtnShape, { depth: 0.025, bevelEnabled: false });
+            const mtnMesh = new THREE.Mesh(mtnGeo, new THREE.MeshStandardMaterial({ color: PALETTE.mintDark }));
+            mtnMesh.position.set(0, 0.14, 0.095);
+            rightFileGroup.add(mtnMesh);
+
+            // Teks "JPG" Putih di kartu
+            const jpgCanvas = document.createElement('canvas');
+            jpgCanvas.width = 160;
+            jpgCanvas.height = 80;
+            const jCtx = jpgCanvas.getContext('2d');
+            jCtx.fillStyle = '#FFFFFF';
+            jCtx.font = 'bold 44px "Plus Jakarta Sans", Arial, sans-serif';
+            jCtx.textAlign = 'center';
+            jCtx.textBaseline = 'middle';
+            jCtx.fillText('JPG', 80, 40);
+            const jpgPlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.48, 0.24),
+                new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(jpgCanvas), transparent: true })
+            );
+            jpgPlane.position.set(-0.28, -0.34, 0.11);
+            rightFileGroup.add(jpgPlane);
+
+            // Badge "MP4" (Kuning)
+            const mp4Mat = new THREE.MeshBasicMaterial({
+                map: createBadgeTexture('MP4', '#FBC02D', '#FFFFFF'),
+                transparent: true
+            });
+            const mp4Badge = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.34), mp4Mat);
+            mp4Badge.position.set(0.28, -0.36, 0.16);
+            mp4Badge.rotation.z = -0.06;
+            rightFileGroup.add(mp4Badge);
+
+            scene.add(rightFileGroup);
+        }
+
+        // 3. Membangun 4 Panah Sirkulasi Melengkung & Kilauan Bintang
+        function buildArrowsAndSparkles() {
+            arrowsGroup = new THREE.Group();
+
+            function createCurvedArrow(radius, startAngle, endAngle, colorHex) {
+                const arrowObj = new THREE.Group();
+                const points = [];
+                const segments = 24;
+                for (let i = 0; i <= segments; i++) {
+                    const t = i / segments;
+                    const angle = startAngle + (endAngle - startAngle) * t;
+                    points.push(new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0));
+                }
+                const curve = new THREE.CatmullRomCurve3(points);
+                const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.065, 12, false);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: colorHex,
+                    roughness: 0.3,
+                    metalness: 0.05
+                });
+                const shaft = new THREE.Mesh(tubeGeo, mat);
+                arrowObj.add(shaft);
+
+                // Kepala Panah (Cone)
+                const tipPos = points[points.length - 1];
+                const prevPos = points[points.length - 2];
+                const dir = new THREE.Vector3().subVectors(tipPos, prevPos).normalize();
+
+                const coneGeo = new THREE.ConeGeometry(0.18, 0.34, 16);
+                const cone = new THREE.Mesh(coneGeo, mat);
+                cone.position.copy(tipPos).addScaledVector(dir, 0.1);
+                cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+                arrowObj.add(cone);
+
+                return arrowObj;
+            }
+
+            // 4 Panah Sesuai Posisi & Warna Logo:
+            // Kiri Atas: Biru (mengarah ke kanan atas)
+            arrowsGroup.add(createCurvedArrow(2.35, Math.PI * 0.82, Math.PI * 0.62, PALETTE.blue));
+            // Kanan Atas: Kuning (mengarah ke kanan bawah)
+            arrowsGroup.add(createCurvedArrow(2.35, Math.PI * 0.36, Math.PI * 0.16, PALETTE.yellow));
+            // Kanan Bawah: Hijau Toska (mengarah ke kiri bawah)
+            arrowsGroup.add(createCurvedArrow(2.35, -Math.PI * 0.16, -Math.PI * 0.36, PALETTE.mint));
+            // Kiri Bawah: Coral (mengarah ke kiri atas)
+            arrowsGroup.add(createCurvedArrow(2.35, -Math.PI * 0.64, -Math.PI * 0.84, PALETTE.coral));
+
+            scene.add(arrowsGroup);
+
+            // Bintang-bintang 4-Sudut & Titik Warna-warni
+            sparklesGroup = new THREE.Group();
+            const starConfigs = [
+                { x: -0.95, y: 1.85, z: 0.2, s: 0.22, c: PALETTE.yellow },
+                { x: 0.92, y: 1.92, z: 0.2, s: 0.13, c: PALETTE.blue },
+                { x: 2.75, y: 1.05, z: 0.1, s: 0.2, c: PALETTE.mint },
+                { x: -2.65, y: -1.35, z: 0.15, s: 0.18, c: PALETTE.blue },
+                { x: 2.55, y: -1.3, z: 0.15, s: 0.15, c: PALETTE.yellow },
+                { x: -2.75, y: 1.05, z: 0.1, s: 0.14, c: PALETTE.coral }
+            ];
+
+            starConfigs.forEach((cfg, idx) => {
+                const star = createFourPointStar(cfg.s, 0.03, cfg.c);
+                star.position.set(cfg.x, cfg.y, cfg.z);
+                sparklesGroup.add(star);
+                floatingSparkles.push({
+                    mesh: star,
+                    baseY: cfg.y,
+                    baseScale: 1,
+                    phase: idx * 1.1
+                });
+            });
+
+            // Titik-titik bulat dekoratif
+            const dotConfigs = [
+                { x: -2.55, y: 1.48, c: PALETTE.blue },
+                { x: -1.75, y: 0.85, c: PALETTE.yellow },
+                { x: -1.35, y: -1.15, c: PALETTE.mint },
+                { x: 1.65, y: -1.05, c: PALETTE.coral }
+            ];
+            dotConfigs.forEach((d, idx) => {
+                const dot = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.055, 12, 12),
+                    new THREE.MeshBasicMaterial({ color: d.c })
+                );
+                dot.position.set(d.x, d.y, 0.15);
+                sparklesGroup.add(dot);
+                floatingSparkles.push({
+                    mesh: dot,
+                    baseY: d.y,
+                    baseScale: 1,
+                    phase: idx * 1.7 + 0.5
+                });
+            });
+
+            scene.add(sparklesGroup);
+            burstGroup = new THREE.Group();
+            scene.add(burstGroup);
+        }
+
+        // Memicu Ledakan Partikel Kilauan Sihir (Saat Tombol Diklik)
+        function triggerMagicBurst() {
+            jumpBoost = 1.0;
+            magicBurstTimer = 1.0;
+
+            const colors = [PALETTE.yellow, PALETTE.blue, PALETTE.mint, PALETTE.coral];
+            const wandWorldPos = new THREE.Vector3();
+            wandStar.getWorldPosition(wandWorldPos);
+
+            for (let i = 0; i < 24; i++) {
+                const color = colors[i % colors.length];
+                const pMesh = i % 2 === 0
+                    ? createFourPointStar(0.14, 0.02, color)
+                    : new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), new THREE.MeshBasicMaterial({ color }));
+
+                pMesh.position.copy(wandWorldPos);
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.04 + Math.random() * 0.08;
+                const vy = 0.04 + Math.random() * 0.09;
+
+                burstGroup.add(pMesh);
+                burstParticles.push({
+                    mesh: pMesh,
+                    vx: Math.cos(angle) * speed,
+                    vy: vy,
+                    vz: (Math.random() - 0.5) * 0.08,
+                    life: 1.0
+                });
+            }
+        }
+
+        // Inisialisasi Scene Three.js
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(PALETTE.bgLight);
+
+            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0.25, 7.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            container.appendChild(renderer.domElement);
+
+            // Pencahayaan Studio Lembut & Cerah
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.58);
+            dirLight.position.set(4, 7, 6);
+            scene.add(dirLight);
+
+            const rimLight = new THREE.DirectionalLight(0xE3F2FD, 0.35);
+            rimLight.position.set(-5, 3, -4);
+            scene.add(rimLight);
+
+            // Bayangan Lembut di Lantai
+            const shadowGeo = new THREE.PlaneGeometry(2.4, 0.65);
+            const shadowMat = new THREE.MeshBasicMaterial({
+                map: createShadowTexture(),
+                transparent: true,
+                depthWrite: false
+            });
+            groundShadow = new THREE.Mesh(shadowGeo, shadowMat);
+            groundShadow.rotation.x = -Math.PI / 2;
+            groundShadow.position.set(0, -1.85, 0);
+            scene.add(groundShadow);
+
+            // Bangun Seluruh Elemen 3D
+            buildMascot();
+            buildFloatingFiles();
+            buildArrowsAndSparkles();
+
+            // OrbitControls untuk Interaksi Sentuh & Mouse
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.minDistance = 4.2;
+            controls.maxDistance = 13;
+            controls.maxPolarAngle = Math.PI * 0.65;
+
+            // Event Listeners UI & Resize
+            window.addEventListener('resize', onWindowResize);
+
+            document.getElementById('btn-magic').addEventListener('click', triggerMagicBurst);
+
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                camera.position.set(0, 0.25, 7.6);
+                controls.target.set(0, 0, 0);
+                controls.update();
+            });
+
+            document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+
+            // Klik langsung pada karakter juga memicu efek sihir
+            renderer.domElement.addEventListener('dblclick', triggerMagicBurst);
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            const body = document.getElementById('app-body');
+            const moon = document.getElementById('icon-moon');
+            const sun = document.getElementById('icon-sun');
+
+            if (isDarkMode) {
+                scene.background = new THREE.Color(PALETTE.bgDark);
+                body.classList.replace('bg-[#F5F7FA]', 'bg-[#0F172A]');
+                moon.classList.add('hidden');
+                sun.classList.remove('hidden');
+            } else {
+                scene.background = new THREE.Color(PALETTE.bgLight);
+                body.classList.replace('bg-[#0F172A]', 'bg-[#F5F7FA]');
+                sun.classList.add('hidden');
+                moon.classList.remove('hidden');
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Loop Animasi Utama
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const t = clock.getElapsedTime();
+
+            // 1. Animasi Lompatan Ceria Karakter Utama
+            if (jumpBoost > 0) {
+                jumpBoost = Math.max(0, jumpBoost - 0.025);
+            }
+            const extraJump = Math.sin(jumpBoost * Math.PI) * 0.55;
+            const bounce = Math.abs(Math.sin(t * 3.2)) * 0.16 + extraJump;
+
+            mascotGroup.position.y = bounce;
+            mascotGroup.rotation.z = 0.04 + Math.sin(t * 3.2) * 0.04;
+            mascotGroup.rotation.y = Math.sin(t * 1.6) * 0.08 + jumpBoost * Math.PI * 2;
+
+            // Bayangan lantai mengecil saat karakter melompat tinggi
+            const shadowScale = Math.max(0.55, 1 - bounce * 0.45);
+            groundShadow.scale.set(shadowScale, shadowScale, 1);
+
+            // 2. Animasi Melambai Tangan & Tongkat Sihir
+            rightArmGroup.rotation.z = Math.sin(t * 4.5) * 0.14 + jumpBoost * 0.35;
+            leftArmGroup.rotation.z = -Math.sin(t * 3.2) * 0.12;
+            wandStar.rotation.z = t * 1.8;
+
+            // Gerakan kaki melompat
+            leftLegGroup.rotation.x = Math.sin(t * 3.2) * 0.22;
+            rightLegGroup.rotation.x = -Math.sin(t * 3.2) * 0.22;
+
+            // 3. Animasi Mengambang Ikon File Kiri (DOC/PDF) & Kanan (JPG/MP4)
+            leftFileGroup.position.y = -0.05 + Math.sin(t * 2.4 + 0.8) * 0.14;
+            leftFileGroup.rotation.z = 0.12 + Math.cos(t * 2.0) * 0.04;
+
+            rightFileGroup.position.y = -0.05 + Math.sin(t * 2.4 + 2.2) * 0.14;
+            rightFileGroup.rotation.z = -0.1 + Math.sin(t * 2.0) * 0.04;
+
+            // 4. Animasi Panah Sirkulasi Berputar Halus
+            arrowsGroup.rotation.z = -t * 0.25 - jumpBoost * 1.5;
+
+            // 5. Animasi Bintang-Bintang Kilauan Berkedip
+            floatingSparkles.forEach(item => {
+                item.mesh.position.y = item.baseY + Math.sin(t * 3 + item.phase) * 0.06;
+                const s = 0.82 + Math.sin(t * 4.5 + item.phase) * 0.25;
+                item.mesh.scale.set(s, s, s);
+            });
+
+            // 6. Update Partikel Ledakan Sihir
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const p = burstParticles[i];
+                p.mesh.position.x += p.vx;
+                p.mesh.position.y += p.vy;
+                p.mesh.position.z += p.vz;
+                p.vy -= 0.0025; // gravitasi lembut
+                p.life -= 0.022;
+                p.mesh.scale.setScalar(Math.max(0.01, p.life));
+                p.mesh.rotation.z += 0.12;
+
+                if (p.life <= 0) {
+                    burstGroup.remove(p.mesh);
+                    burstParticles.splice(i, 1);
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            init();
+            animate();
+        };
+    </script>
+</body>
+</html>
