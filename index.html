@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ubah Format File — Gratis, di Browser</title>
 <meta name="description" content="Gabung, pisah, kompres, putar, watermark PDF. Konversi gambar, audio, video, Word. Semua di browser — file tidak diunggah.">
+<script>
+  // Pasang tema sebelum render agar tidak berkedip.
+  try {
+    var t = localStorage.getItem('theme');
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
 <style>
   :root {
     --bg: #0b0e14;
@@ -14,17 +22,46 @@
     --muted: #8b97ad;
     --accent: #5b8cff;
     --accent-2: #7cffc4;
+    --glow: #16223a;
+    --input: #1b2231;
+    --active: rgba(91,140,255,.12);
+    --over: rgba(91,140,255,.06);
+    --ok-bg: rgba(124,255,196,.1);
+    --ok-line: rgba(124,255,196,.35);
+    --ok-bg-2: rgba(124,255,196,.16);
+    --err: #ff8b8b;
+    --btn-text: #06101f;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --line: #dbe2ee;
+    --text: #0f172a;
+    --muted: #5b6b85;
+    --accent: #2563eb;
+    --accent-2: #0f8f5b;
+    --glow: #e8efff;
+    --input: #ffffff;
+    --active: rgba(37,99,235,.09);
+    --over: rgba(37,99,235,.05);
+    --ok-bg: rgba(15,143,91,.08);
+    --ok-line: rgba(15,143,91,.3);
+    --ok-bg-2: rgba(15,143,91,.14);
+    --err: #c62828;
+    --btn-text: #ffffff;
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     min-height: 100vh;
     padding: 40px 24px;
-    background: radial-gradient(1000px 500px at 50% -10%, #16223a 0%, var(--bg) 60%);
+    background: radial-gradient(1000px 500px at 50% -10%, var(--glow) 0%, var(--bg) 60%);
     color: var(--text);
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  main { width: 100%; max-width: 880px; margin: 0 auto; }
+  main { width: 100%; max-width: 880px; margin: 0 auto; position: relative; }
   h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.02em; }
   .sub { margin: 0 0 24px; color: var(--muted); font-size: 0.95rem; }
   h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 24px 0 10px; font-weight: 600; }
@@ -41,7 +78,7 @@
     transition: border-color .15s, background .15s;
   }
   .tool:hover { border-color: var(--accent); }
-  .tool.active { border-color: var(--accent); background: rgba(91,140,255,.12); }
+  .tool.active { border-color: var(--accent); background: var(--active); }
   .tool small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 16px; }
   #drop {
@@ -57,7 +94,7 @@
     transition: border-color .15s, background .15s;
     color: var(--muted);
   }
-  #drop:hover, #drop.over { border-color: var(--accent); background: rgba(91,140,255,.06); }
+  #drop:hover, #drop.over { border-color: var(--accent); background: var(--over); }
   #drop strong { color: var(--text); font-size: 1.05rem; }
   #panel { margin-top: 20px; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -68,12 +105,14 @@
     font: inherit;
     border-radius: 10px;
     border: 1px solid var(--line);
-    background: #1b2231;
+    background: var(--input);
     color: var(--text);
     padding: 10px 14px;
   }
   input:not([type=file]) { min-width: 0; flex: 1; }
-  button { cursor: pointer; border-color: transparent; background: var(--accent); color: #06101f; font-weight: 600; }
+  button { cursor: pointer; border-color: transparent; background: var(--accent); color: var(--btn-text); font-weight: 600; }
+  .theme-btn { position: absolute; top: 0; right: 0; background: var(--card); border: 1px solid var(--line); color: var(--text); font-size: .82rem; padding: 7px 12px; }
+  .theme-btn:hover { background: var(--input); }
   button:hover { filter: brightness(1.1); }
   button:disabled { opacity: .5; cursor: wait; }
   #result { margin-top: 16px; }
@@ -83,25 +122,26 @@
     gap: 8px;
     padding: 12px 16px;
     border-radius: 10px;
-    background: rgba(124,255,196,.1);
-    border: 1px solid rgba(124,255,196,.35);
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-line);
     color: var(--accent-2);
     text-decoration: none;
     font-weight: 600;
   }
-  #result > a:hover { background: rgba(124,255,196,.16); }
+  #result > a:hover { background: var(--ok-bg-2); }
   .preview { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-top: 16px; }
   .preview figure { margin: 0; }
   .preview img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
   .preview figcaption { font-size: .8rem; color: var(--muted); margin: 6px 0; }
   .preview a { font-size: .85rem; color: var(--accent); }
-  .err { color: #ff8b8b; }
+  .err { color: var(--err); }
   footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: .8rem; }
 </style>
 </head>
 <body>
 <main>
   <h1>Ubah Format File</h1>
+  <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
   <p class="sub">PDF · Gambar · Audio · Video · Word. Semua diproses di browser — file tidak diunggah ke server.</p>
 
   <h2>Alat PDF</h2>
@@ -130,6 +170,17 @@
 
   <footer>Privasi terjaga: tanpa upload, tanpa akun, tanpa batas ukuran praktis.</footer>
 </main>
+<script>
+const btn = document.getElementById('theme');
+const label = () => btn.textContent = document.documentElement.dataset.theme === 'light' ? '🌙 Gelap' : '☀️ Terang';
+label();
+btn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch {}
+  label();
+};
+</script>
 <script type="module" src="./app.js"></script>
 </body>
 </html>
