@@ -61,11 +61,27 @@
     color: var(--text);
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  main { width: 100%; max-width: 880px; margin: 0 auto; position: relative; }
+  main { width: 100%; max-width: 880px; margin: 0 auto; }
+  .head { display: flex; align-items: flex-start; gap: 16px; }
+  .head > div { min-width: 0; }
   h1 { font-size: 1.9rem; margin: 0 0 6px; letter-spacing: -0.02em; }
-  .sub { margin: 0 0 24px; color: var(--muted); font-size: 0.95rem; }
-  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 24px 0 10px; font-weight: 600; }
-  .tools { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .sub { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 14px; }
+  .pill {
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .pill:hover { color: var(--text); border-color: var(--accent); }
+  .pill.active { background: var(--accent); border-color: var(--accent); color: var(--btn-text); }
+  .tools { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   .tool {
     font: inherit;
     text-align: left;
@@ -73,29 +89,54 @@
     border: 1px solid var(--line);
     background: var(--card);
     color: var(--text);
-    padding: 12px 14px;
+    padding: 12px 13px;
     cursor: pointer;
-    transition: border-color .15s, background .15s;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: start;
+    transition: border-color .15s, background .15s, box-shadow .15s;
   }
   .tool:hover { border-color: var(--accent); }
-  .tool.active { border-color: var(--accent); background: var(--active); }
-  .tool small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .tool.active { border-color: var(--accent); background: var(--active); box-shadow: inset 0 0 0 1px var(--accent); }
+  .tool svg { width: 20px; height: 20px; margin-top: 2px; color: var(--accent); flex: none; }
+  .tool .txt { min-width: 0; }
+  .tool b { display: block; font-size: .9rem; font-weight: 600; }
+  .tool small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.35; margin-top: 3px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 16px; }
   #drop {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 34px 20px;
+    gap: 6px;
+    padding: 32px 20px;
     border: 2px dashed var(--line);
-    border-radius: 12px;
+    border-radius: 14px;
+    background: var(--input);
     cursor: pointer;
     text-align: center;
     transition: border-color .15s, background .15s;
     color: var(--muted);
   }
   #drop:hover, #drop.over { border-color: var(--accent); background: var(--over); }
-  #drop strong { color: var(--text); font-size: 1.05rem; }
+  #drop svg { width: 34px; height: 34px; color: var(--accent); }
+  #drop strong { color: var(--text); font-size: 1.05rem; margin-top: 2px; }
+  #dropHint { font-size: .88rem; }
+  .formats { font-size: .8rem; color: var(--muted); margin-top: 6px; max-width: 52ch; }
+  .privacy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-line);
+    color: var(--accent-2);
+    font-size: .82rem;
+    font-weight: 600;
+  }
+  .privacy svg { width: 15px; height: 15px; }
   #panel { margin-top: 20px; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .row + .row { margin-top: 14px; }
@@ -111,7 +152,7 @@
   }
   input:not([type=file]) { min-width: 0; flex: 1; }
   button { cursor: pointer; border-color: transparent; background: var(--accent); color: var(--btn-text); font-weight: 600; }
-  .theme-btn { position: absolute; top: 0; right: 0; background: var(--card); border: 1px solid var(--line); color: var(--text); font-size: .82rem; padding: 7px 12px; }
+  .theme-btn { flex: none; background: var(--card); border: 1px solid var(--line); color: var(--text); font-size: .82rem; padding: 7px 12px; white-space: nowrap; }
   .theme-btn:hover { background: var(--input); }
   button:hover { filter: brightness(1.1); }
   button:disabled { opacity: .5; cursor: wait; }
@@ -140,18 +181,28 @@
 </head>
 <body>
 <main>
-  <h1>Ubah Format File</h1>
-  <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
-  <p class="sub">PDF · Gambar · Audio · Video · Word. Semua diproses di browser — file tidak diunggah ke server.</p>
+  <header class="head">
+    <div>
+      <h1>Ubah Format File</h1>
+      <p class="sub">PDF · Gambar · Audio · Video · Word — diproses langsung di browser tanpa diunggah ke server.</p>
+    </div>
+    <button class="theme-btn" id="theme" type="button" aria-label="Ganti tema">🌙 Gelap</button>
+  </header>
 
-  <h2>Alat PDF</h2>
+  <div class="filters" id="filters" role="tablist" aria-label="Kategori alat"></div>
   <div class="tools" id="tools"></div>
 
   <div class="card">
     <label id="drop" for="file">
       <input id="file" type="file" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
       <strong id="dropTitle">Pilih file</strong>
       <span id="dropHint">atau tarik &amp; lepas ke sini</span>
+      <span class="formats" id="formats"></span>
+      <span class="privacy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Diproses lokal di browser — file tidak diunggah
+      </span>
     </label>
 
     <section id="panel" hidden>

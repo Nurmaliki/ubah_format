@@ -28,29 +28,54 @@ const EXT = {
 const PDF_T = '.pdf,application/pdf';
 const IMG_T = 'image/*';
 
-/** tool id → UI contract. `convert` auto-detects the file kind. */
+/** Ikon monokrom 24×24 (stroke) per alat. */
+const ICONS = {
+  convert: '<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',
+  merge: '<path d="M8 3h5l4 4v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M13 3v4h4"/><path d="M9 15h6"/><path d="M12 12v6"/>',
+  split: '<path d="M8 3h5l4 4v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M13 3v4h4"/><path d="M12 12v6"/>',
+  extract: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10h5"/><path d="M8 14h8"/><path d="m16 8 2 2-2 2"/>',
+  remove: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="m9 15 6-3"/>',
+  rotate: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/>',
+  numbers: '<path d="M4 5h16"/><path d="M7 19h10"/><path d="M9 12h6"/><path d="M11 9v6"/>',
+  watermark: '<path d="m5 19 9-14"/><path d="m14 19 5-8"/><path d="M4 5h7"/>',
+  compress: '<path d="M10 4v6H4"/><path d="M14 20v-6h6"/><path d="m4 10 6-6"/><path d="m20 14-6 6"/>',
+  crop: '<path d="M6 3v12a1 1 0 0 0 1 1h12"/><path d="M3 6h12a1 1 0 0 1 1 1v12"/>',
+  protect: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  unlock: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2.6"/>',
+  pdf2jpg: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-6 6"/>',
+  img2pdf: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4"/><path d="M7 13h10"/><path d="M7 17h7"/>',
+  img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-6 6"/>',
+  audio: '<path d="M4 10v4"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/><path d="M20 10v4"/>',
+  video: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/>',
+  doc: '<path d="M8 3h5l4 4v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M13 3v4h4"/><path d="M9 12h6"/><path d="M9 16h4"/>',
+};
+
+/** tool id → UI contract. `convert` auto-detects the file kind. `cat` = filter group. */
 const TOOLS = [
-  { id: 'convert', label: 'Konversi file', hint: 'gambar · audio · video · word', accept: '', multi: false },
-  { id: 'merge', label: 'Gabung PDF', hint: '2+ PDF jadi 1', accept: PDF_T, multi: true },
-  { id: 'split', label: 'Pisah PDF', hint: 'tiap halaman → file', accept: PDF_T, opts: [] },
-  { id: 'extract', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
-  { id: 'remove', label: 'Hapus halaman', hint: 'range dibuang', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
-  { id: 'rotate', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
-  { id: 'numbers', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
-  { id: 'watermark', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA']] },
-  { id: 'compress', label: 'Kompres PDF', hint: 'perkecil ukuran', accept: PDF_T, opts: [['q', 'select', 'Kualitas', ['0.85', '0.7', '0.5', '0.35']]] },
-  { id: 'crop', label: 'Crop PDF', hint: 'potong margin', accept: PDF_T, opts: [['m', 'text', 'Margin (pt)', 'mis. 20']] },
-  { id: 'protect', label: 'Proteksi PDF', hint: 'password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'wajib saat buka']] },
-  { id: 'unlock', label: 'Buka PDF', hint: 'hapus password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'kosong bila tak perlu']] },
-  { id: 'pdf2jpg', label: 'PDF → JPG', hint: 'per halaman', accept: PDF_T },
-  { id: 'img2pdf', label: 'JPG/PNG → PDF', hint: 'gabung gambar', accept: IMG_T, multi: true },
-  { id: 'img', label: 'Ubah gambar', hint: 'png · jpg · webp', accept: IMG_T, opts: [['fmt', 'select', 'Ke format', TARGETS.image.filter((t) => t !== 'pdf')]] },
-  { id: 'audio', label: 'Ubah audio', hint: '→ WAV', accept: 'audio/*' },
-  { id: 'video', label: 'Ubah video', hint: '→ webm / mp4', accept: 'video/*', opts: [['fmt', 'select', 'Ke format', TARGETS.video]] },
-  { id: 'doc', label: 'Word → PDF/teks', hint: 'docx → txt · html · pdf', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
+  { id: 'convert', cat: 'doc', label: 'Konversi file', hint: 'gambar · audio · video · word', accept: '', multi: false },
+  { id: 'merge', cat: 'pdf', label: 'Gabung PDF', hint: '2+ PDF jadi 1', accept: PDF_T, multi: true },
+  { id: 'split', cat: 'pdf', label: 'Pisah PDF', hint: 'tiap halaman → file', accept: PDF_T, opts: [] },
+  { id: 'extract', cat: 'pdf', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
+  { id: 'remove', cat: 'pdf', label: 'Hapus halaman', hint: 'range dibuang', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
+  { id: 'rotate', cat: 'pdf', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
+  { id: 'numbers', cat: 'pdf', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
+  { id: 'watermark', cat: 'pdf', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA']] },
+  { id: 'compress', cat: 'pdf', label: 'Kompres PDF', hint: 'perkecil ukuran', accept: PDF_T, opts: [['q', 'select', 'Kualitas', ['0.85', '0.7', '0.5', '0.35']]] },
+  { id: 'crop', cat: 'pdf', label: 'Crop PDF', hint: 'potong margin', accept: PDF_T, opts: [['m', 'text', 'Margin (pt)', 'mis. 20']] },
+  { id: 'protect', cat: 'pdf', label: 'Proteksi PDF', hint: 'password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'wajib saat buka']] },
+  { id: 'unlock', cat: 'pdf', label: 'Buka PDF', hint: 'hapus password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'kosong bila tak perlu']] },
+  { id: 'pdf2jpg', cat: 'pdf', label: 'PDF → JPG', hint: 'per halaman', accept: PDF_T },
+  { id: 'img2pdf', cat: 'img', label: 'JPG/PNG → PDF', hint: 'gabung gambar', accept: IMG_T, multi: true },
+  { id: 'img', cat: 'img', label: 'Ubah gambar', hint: 'png · jpg · webp', accept: IMG_T, opts: [['fmt', 'select', 'Ke format', TARGETS.image.filter((t) => t !== 'pdf')]] },
+  { id: 'audio', cat: 'av', label: 'Ubah audio', hint: '→ WAV', accept: 'audio/*' },
+  { id: 'video', cat: 'av', label: 'Ubah video', hint: '→ webm / mp4', accept: 'video/*', opts: [['fmt', 'select', 'Ke format', TARGETS.video]] },
+  { id: 'doc', cat: 'doc', label: 'Word → PDF/teks', hint: 'docx → txt · html · pdf', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
 ];
 
+const FILTERS = [['all', 'Semua'], ['pdf', 'PDF'], ['img', 'Gambar'], ['av', 'Audio & Video'], ['doc', 'Dokumen']];
+
 let tool = TOOLS[0];
+let filter = 'all';
 let picked = [];
 
 function kindOf(file) {
@@ -69,13 +94,37 @@ function setStatus(msg, isErr = false) {
 }
 
 // ---------- tool selection ----------
+const icon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id]}</svg>`;
+
+function buildFilters() {
+  const box = $('filters');
+  for (const [id, label] of FILTERS) {
+    const b = document.createElement('button');
+    b.className = 'pill' + (id === filter ? ' active' : '');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.textContent = label;
+    b.onclick = () => {
+      filter = id;
+      [...box.children].forEach((c) => c.classList.toggle('active', c === b));
+      // Tab yang dipilih langsung menampilkan alat pertama di kelompoknya.
+      if (filter !== 'all' && tool.cat !== filter) tool = TOOLS.find((t) => t.cat === filter);
+      buildTools();
+      resetUI();
+    };
+    box.append(b);
+  }
+}
+
 function buildTools() {
   const grid = $('tools');
-  for (const t of TOOLS) {
+  grid.innerHTML = '';
+  for (const t of TOOLS.filter((t) => filter === 'all' || t.cat === filter)) {
     const b = document.createElement('button');
     b.className = 'tool' + (t === tool ? ' active' : '');
     b.type = 'button';
-    b.innerHTML = `${t.label}<small>${t.hint}</small>`;
+    b.dataset.id = t.id;
+    b.innerHTML = `${icon(t.id)}<span class="txt"><b>${t.label}</b><small>${t.hint}</small></span>`;
     b.onclick = () => {
       tool = t;
       [...grid.children].forEach((c) => c.classList.toggle('active', c === b));
@@ -85,15 +134,32 @@ function buildTools() {
   }
 }
 
+/** Label ramah untuk daftar format yang diterima alat aktif. */
+const FORMAT_LABEL = {
+  convert: 'gambar · audio · video · word',
+  img2pdf: 'PNG · JPG',
+  img: 'PNG · JPG · WEBP · GIF · BMP',
+  audio: 'MP3 · WAV · OGG · M4A · AAC · FLAC',
+  video: 'MP4 · WEBM · MOV · MKV',
+  doc: 'DOCX',
+};
+
+function acceptLabel() {
+  if (tool.accept === PDF_T) return 'PDF';
+  return FORMAT_LABEL[tool.id] || '';
+}
+
 function resetUI() {
   picked = [];
   input.value = '';
   input.accept = tool.accept;
   input.multiple = !!tool.multi;
-  dropTitle.textContent = tool.multi ? 'Pilih file (boleh banyak)' : 'Pilih file';
-  dropHint.textContent = tool.accept ? `format: ${tool.accept.replace(/,(?=[a-z]+\/)/g, ' · ')}` : 'atau tarik & lepas ke sini';
+  dropTitle.textContent = tool.multi ? 'Pilih file (boleh banyak)' : 'Pilih file atau tarik & lepas ke sini';
+  dropHint.textContent = tool.multi ? 'tarik & lepas beberapa file sekaligus' : 'satu file, diproses di perangkat Anda';
+  $('formats').textContent = acceptLabel() ? `Format didukung: ${acceptLabel()}` : '';
   panel.hidden = true;
   result.innerHTML = '';
+  go.disabled = false;
   setStatus('');
 }
 
@@ -542,6 +608,7 @@ async function convertDoc(file, fmt) {
 }
 
 // ---------- wiring ----------
+buildFilters();
 buildTools();
 resetUI();
 drop.onclick = null;

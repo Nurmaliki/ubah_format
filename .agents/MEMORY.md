@@ -1,0 +1,7 @@
+# MEMORY — ubah_file
+
+- **[2026-12-13] Stack:** situs statis 100% client-side (index.html + app.js + lib.mjs), tanpa build step, Vercel auto-deploy dari branch main (`Nurmaliki/ubah_format`), live https://ubahformat.vercel.app/.
+- **[2026-12-13] Library vendored:** `vendor/` berisi pdf-lib (@cantoo fork, dukung encrypt/password), pdf.js + worker, fflate, dan `vendor/deps/` hasil vendorize. Nol CDN; jangan tambahkan import https.
+- **[2026-12-13] Tool routing:** di `chooseFiles()` semua tool non-PDF wajib lewat cabang `['img','video','audio','doc']` dengan pemetaan `img → image`; kalau jatuh ke `pdfTool()` file dibaca sebagai PDF dan gagal "No PDF header found".
+- **[2026-12-13] Test:** `python3 -m http.server 8931` + Playwright di /tmp/uf_pw (harness: test.mjs, tools.mjs, docs.mjs, live3.mjs). Test `node lib.test.mjs` untuk helper.
+- **[2026-12-13] Batas:** Office→PDF hanya Word (teks/polos), audio hanya WAV, video butuh encoder MediaRecorder.
