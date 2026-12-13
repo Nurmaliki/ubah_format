@@ -192,8 +192,8 @@
 /* Layar lebar: maskot pindah ke ruang kosong di samping konten (880px) */
 @media (min-width: 1400px) {
   .hero { display: block; }
-  .mascot { position: fixed; top: 34%; transform: translateY(-50%); right: 16px; width: min(240px, calc((100vw - 880px) / 2 - 32px)); z-index: 1; pointer-events: none; }
-  .mascot iframe { height: 320px; pointer-events: auto; }
+  .mascot { position: fixed; top: 34%; transform: translateY(-50%); right: 16px; width: min(340px, calc((100vw - 880px) / 2 - 32px)); z-index: 1; pointer-events: none; overflow: visible; }
+  .mascot iframe { height: 440px; pointer-events: auto; overflow: visible; }
 }
 footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: .8rem; }
 
