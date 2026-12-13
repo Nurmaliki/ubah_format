@@ -37,7 +37,6 @@ const ICONS = {
   remove: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="m9 15 6-3"/>',
   urut: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="m14 16 4-3-4-3"/>',
   nup: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M3 12h18"/>',
-  booklet: '<path d="M12 4v16"/><path d="M4 5h6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M20 5h-6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/>',
   booklet: '<path d="M12 5v14"/><path d="M4 6h7a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><path d="M20 6h-7a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1Z"/>',
   rotate: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/>',
   numbers: '<path d="M4 5h16"/><path d="M7 19h10"/><path d="M9 12h6"/><path d="M11 9v6"/>',
@@ -52,7 +51,16 @@ const ICONS = {
   audio: '<path d="M4 10v4"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/><path d="M20 10v4"/>',
   video: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/>',
   doc: '<path d="M8 3h5l4 4v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M13 3v4h4"/><path d="M9 12h6"/><path d="M9 16h4"/>',
+  tanda: '<path d="M4 18c3-6 6-6 8-1s5 4 8-2"/><path d="M4 21h16"/>',
+  teks: '<path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/>',
+  kosong: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 9v6"/><path d="M9 12h6"/>',
+  gambar: '<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 19h16"/>',
+  pdf2txt: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="M8 17h3"/>',
 };
+
+const POS_OPTS = [['Kiri bawah', 'bl'], ['Kanan bawah', 'br'], ['Kiri atas', 'tl'], ['Kanan atas', 'tr']];
+const SIZES_SIGN = [['Kecil', '90'], ['Sedang', '140'], ['Besar', '200']];
+const SIZES_TEXT = [['Kecil', '12'], ['Sedang', '18'], ['Besar', '28']];
 
 /** tool id → UI contract. `convert` auto-detects the file kind. `cat` = filter group. */
 const TOOLS = [
@@ -64,6 +72,11 @@ const TOOLS = [
   { id: 'urut', cat: 'pdf', label: 'Susun halaman', hint: 'geser · hapus · duplikat', accept: PDF_T, opts: [['order', 'text', 'Urutan', 'mis. 3,1,2']] },
   { id: 'nup', cat: 'pdf', label: 'N-up per lembar', hint: '2 / 4 halaman per A4', accept: PDF_T, opts: [['n', 'select', 'Per lembar', ['2', '4']], ['pad', 'select', 'Jarak', [['Rapat', '8'], ['Sedang', '14'], ['Lega', '24']]]] },
   { id: 'booklet', cat: 'pdf', label: 'Booklet lipat', hint: 'urutan cetak 2 sisi', accept: PDF_T },
+  { id: 'tanda', cat: 'pdf', label: 'Tanda tangan', hint: 'gambar lalu tempel', accept: PDF_T, opts: [['hal', 'text', 'Halaman', 'kosong = terakhir'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Lebar (pt)', SIZES_SIGN]] },
+  { id: 'teks', cat: 'pdf', label: 'Tambah teks', hint: 'cap teks di halaman', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. DISETUJUI'], ['hal', 'text', 'Halaman', 'kosong = semua'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Ukuran', SIZES_TEXT]] },
+  { id: 'kosong', cat: 'pdf', label: 'Halaman kosong', hint: 'sisip · buang kosong', accept: PDF_T, opts: [['mode', 'select', 'Aksi', [['Sisipkan kosong', 'add'], ['Buang halaman kosong', 'del']]], ['at', 'text', 'Setelah halaman', 'mis. 3 · kosong = akhir'], ['n', 'select', 'Jumlah', ['1', '2', '3']], ['size', 'select', 'Ukuran', [['Seukuran tetangga', 'same'], ['A4', 'a4']]]] },
+  { id: 'gambar', cat: 'pdf', label: 'Ekstrak gambar', hint: 'tarik gambar → PNG', accept: PDF_T },
+  { id: 'pdf2txt', cat: 'pdf', label: 'PDF → teks', hint: 'ke txt · word', accept: PDF_T, opts: [['fmt', 'select', 'Ke format', [['Teks (.txt)', 'txt'], ['Word (.docx)', 'docx']]]] },
   { id: 'rotate', cat: 'pdf', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
   { id: 'numbers', cat: 'pdf', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
   { id: 'watermark', cat: 'pdf', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA']] },
@@ -87,6 +100,8 @@ let picked = [];
 /** Live page order for tool `urut`: array of {src: index, id: unique}. */
 let order = [];
 let dragging = null;
+/** Signature PNG bytes for tool `tanda`. */
+let signature = null;
 
 function kindOf(file) {
   const t = file.type;
@@ -170,6 +185,7 @@ function resetUI() {
   picked = [];
   order = [];
   dragging = null;
+  signature = null;
   opts.innerHTML = '';
   input.value = '';
   input.accept = tool.accept;
@@ -346,6 +362,9 @@ function chooseFiles(list) {
   } else if (tool.id === 'urut') {
     go.onclick = () => run(() => pdfTool('urut', picked, read));
     buildOrderEditor(picked[0]).catch((e) => setStatus(`Pratinjau gagal: ${e.message || e}`, true));
+  } else if (tool.id === 'tanda') {
+    go.onclick = () => run(() => pdfTool('tanda', picked, read));
+    buildSignPad();
   } else {
     go.onclick = () => run(() => pdfTool(tool.id, picked, read));
   }
@@ -585,6 +604,86 @@ async function pdfTool(id, files, read) {
   const total = src.getPageCount();
   const pages = read.pages ? parsePages(read.pages(), total) : [...Array(total).keys()];
 
+  if (id === 'tanda') {
+    if (!signature) throw new Error('Gambar tanda tangan dulu di kotak');
+    const img = await src.embedPng(signature);
+    const w = +(read.size?.() ?? 140);
+    const h = (w * img.height) / img.width;
+    const page = src.getPage(pagePick(total, read.hal?.()));
+    const { width: W, height: H } = page.getSize();
+    const { x, y } = cornerXY(w, h, W, H, read.pos?.() ?? 'br');
+    page.drawImage(img, { x, y, width: w, height: h });
+    return { name: `${first}-tanda.pdf`, blob: await savePdf(src) };
+  }
+
+  if (id === 'teks') {
+    const txt = (read.text?.() ?? '').trim();
+    if (!txt) throw new Error('Isi teksnya dulu');
+    const font = await src.embedFont(StandardFonts.Helvetica);
+    const size = +(read.size?.() ?? 18);
+    const pos = read.pos?.() ?? 'bl';
+    const list = read.hal() ? [pagePick(total, read.hal())] : [...Array(total).keys()];
+    for (const i of list) {
+      const p = src.getPage(i);
+      const { width: W, height: H } = p.getSize();
+      const { x, y } = cornerXY(font.widthOfTextAtSize(txt, size), font.heightAtSize(size), W, H, pos);
+      p.drawText(txt, { x, y, size, font, color: rgb(0.85, 0.13, 0.11) });
+    }
+    return { name: `${first}-teks.pdf`, blob: await savePdf(src) };
+  }
+
+  if (id === 'kosong') {
+    if ((read.mode?.() ?? 'add') === 'del') {
+      const kill = [];
+      for (let i = 0; i < total; i++) if (await pageIsBlank(src, i)) kill.push(i);
+      if (!kill.length) throw new Error('Tidak ada halaman kosong yang terdeteksi');
+      if (kill.length === total) throw new Error('Semua halaman terdeteksi kosong — dibatalkan');
+      for (const i of kill.reverse()) src.removePage(i);
+      return { name: `${first}-bersih.pdf`, blob: await savePdf(src) };
+    }
+    const n = +(read.n?.() ?? 1);
+    const at = read.at?.() ? Math.min(total, Math.max(0, parseInt(read.at(), 10))) : total;
+    const size = read.size?.() === 'a4' ? [595.28, 841.89] : src.getPage(at ? at - 1 : 0).getSize();
+    for (let k = 0; k < n; k++) src.insertPage(at + k, size);
+    return { name: `${first}-selip.pdf`, blob: await savePdf(src) };
+  }
+
+  if (id === 'gambar') {
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: await files[0].arrayBuffer() }).promise;
+    const links = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const ops = await page.getOperatorList();
+      for (let k = 0; k < ops.fnArray.length; k++) {
+        const inline = ops.fnArray[k] === lib.OPS.paintInlineImageXObject;
+        if (!inline && ops.fnArray[k] !== lib.OPS.paintImageXObject) continue;
+        const arg = ops.argsArray[k][0];
+        const img = inline || typeof arg !== 'string' ? arg : await new Promise((res) => { try { page.objs.get(arg, res); } catch { res(null); } });
+        const canvas = img && pixelsToCanvas(img);
+        if (!canvas) continue;
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+        links.push({ name: `${first}-hal${p}-${links.length + 1}.png`, blob });
+      }
+    }
+    if (!links.length) throw new Error('Tidak ada gambar tertanam yang bisa diambil');
+    return { links, previews: links.map((l) => l.blob) };
+  }
+
+  if (id === 'pdf2txt') {
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: await files[0].arrayBuffer() }).promise;
+    const parts = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const tc = await (await doc.getPage(p)).getTextContent();
+      parts.push(tc.items.map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim());
+    }
+    const text = parts.join('\n\n').trim();
+    if (!text) throw new Error('PDF ini tidak punya teks (mungkin hasil scan)');
+    if (read.fmt?.() === 'docx') return { name: `${first}.docx`, blob: await txtToDocx(text) };
+    return { name: `${first}.txt`, blob: new Blob([text + '\n'], { type: MIME.txt }) };
+  }
+
   if (id === 'split') {
     const links = [];
     for (const i of [...Array(total).keys()]) {
@@ -724,6 +823,130 @@ async function gridPdf(src, sheets, pad = 14) {
 }
 
 /** Rebuild a PDF from raster page images (each image = one page at its pixel size). */
+/** Bottom-left origin: place a w×h stamp at a corner of a W×H page. */
+function cornerXY(w, h, W, H, pos, m = 36) {
+  return { x: pos.endsWith('l') ? m : W - w - m, y: pos.startsWith('t') ? H - h - m : m };
+}
+
+/** 1-based page number from a text box; empty = last page. Returns a 0-based index. */
+function pagePick(total, spec) {
+  const n = parseInt(spec ?? '', 10);
+  return Number.isInteger(n) ? Math.min(total, Math.max(1, n)) - 1 : total - 1;
+}
+
+/** ponytail: blank = content stream has no drawing/text operators. Fails safe (keeps page) on parse gaps. */
+async function pageIsBlank(doc, i) {
+  const { PDFArray, PDFName, PDFRawStream, decodePDFRawStream } = await pdflib();
+  const ref = doc.getPage(i).node.get(PDFName.of('Contents'));
+  if (!ref) return true;
+  const refs = ref instanceof PDFArray ? ref.asArray() : [ref];
+  const dec = new TextDecoder('latin1');
+  let s = '';
+  for (const r of refs) {
+    const st = doc.context.lookup(r);
+    if (!st) continue;
+    s += dec.decode(st instanceof PDFRawStream ? decodePDFRawStream(st).decode() : st.contents || []);
+  }
+  return !/(?:Tj|TJ|Do|\bTd\b|\bTm\b|\bre\b|\bm\b|\bl\b|\bd0\b)/.test(s);
+}
+
+/** pdf.js decoded image → canvas. Newer pdf.js hands back an ImageBitmap; older one raw pixels. */
+function pixelsToCanvas(img) {
+  const w = img.width;
+  const h = img.height;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (img.bitmap) {
+    ctx.drawImage(img.bitmap, 0, 0);
+    return c;
+  }
+  const data = img.data;
+  if (!data || !(data instanceof Uint8Array || data instanceof Uint8ClampedArray)) return null;
+  const kind = img.kind ?? (data.length === w * h * 4 ? 3 : data.length === w * h * 3 ? 2 : 1);
+  const out = ctx.createImageData(w, h);
+  const px = out.data;
+  if (kind === 3) px.set(data);
+  else if (kind === 2) for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { px[i] = data[j]; px[i + 1] = data[j + 1]; px[i + 2] = data[j + 2]; px[i + 3] = 255; }
+  else if (kind === 1) {
+    const row = (w + 7) >> 3;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = ((data[y * row + (x >> 3)] >> (7 - (x & 7))) & 1) ? 255 : 0;
+      const i = (y * w + x) * 4;
+      px[i] = px[i + 1] = px[i + 2] = v;
+      px[i + 3] = 255;
+    }
+  } else return null;
+  ctx.putImageData(out, 0, 0);
+  return c;
+}
+
+/** Minimal .docx: one paragraph per line. ponytail: no styles, add if needed. */
+async function txtToDocx(text) {
+  const { zipSync, strToU8 } = await import('./vendor/fflate.mjs');
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const body = text.split('\n').map((l) => `<w:p><w:r><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`).join('');
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files = {
+    '[Content_Types].xml': `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
+    '_rels/.rels': `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
+    'word/document.xml': `${H}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`,
+  };
+  const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
+  return new Blob([zipped], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+
+/** White drawing pad → PNG bytes in module `signature`. ponytail: fixed 600×200. */
+function buildSignPad() {
+  const box = document.createElement('div');
+  box.className = 'signpad';
+  const c = document.createElement('canvas');
+  c.width = 600;
+  c.height = 200;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#111';
+  const at = (e) => {
+    const r = c.getBoundingClientRect();
+    return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height];
+  };
+  let down = false;
+  c.onpointerdown = (e) => {
+    down = true;
+    c.setPointerCapture(e.pointerId);
+    const [x, y] = at(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  };
+  c.onpointermove = (e) => {
+    if (!down) return;
+    const [x, y] = at(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+  c.onpointerup = () => {
+    if (!down) return;
+    down = false;
+    signature = Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]), (ch) => ch.charCodeAt(0));
+  };
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.textContent = 'Bersihkan';
+  clear.onclick = () => {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    signature = null;
+  };
+  box.append(c, clear);
+  opts.append(box);
+  setStatus('Gambar tanda tangan di kotak putih, lalu klik proses.');
+}
+
 async function pagesToPdf(blobs) {
   const { PDFDocument } = await pdflib();
   const out = await PDFDocument.create();

@@ -10,6 +10,8 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **Alat PDF**: gabung, pisah per halaman, ambil halaman, hapus halaman, susun/duplikat halaman
   (mis. `3,1,2` atau `1,1,2`), N-up 2/4 halaman per lembar A4 (halaman landscape otomatis diputar,
   jarak Rapat/Sedang/Lega), booklet lipat (urutan cetak 2 sisi),
+  tanda tangan gambar di halaman, tambah teks bebas, sisipkan/buang halaman kosong, ekstrak gambar
+  jadi PNG, PDF → teks/Word,
   putar 90/180/270°, nomor halaman, watermark teks,
   kompres (rasterisasi + pilih kualitas), crop margin, proteksi password, buka PDF berpassword,
   PDF → JPG, JPG/PNG → PDF

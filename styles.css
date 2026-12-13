@@ -180,6 +180,9 @@
   .page-thumb figcaption { font-size: .75rem; color: var(--muted); margin: 6px 0 0; text-align: center; }
   .thumb-btns { display: flex; gap: 4px; margin-top: 6px; }
   .thumb-btns button { flex: 1; padding: 4px 0; font-size: .75rem; line-height: 1; }
+.signpad { margin-top: 16px; width: 100%; }
+.signpad canvas { display: block; width: 100%; max-width: 600px; aspect-ratio: 3 / 1; border: 1px dashed var(--line); border-radius: 10px; background: #fff; cursor: crosshair; touch-action: none; }
+.signpad button { margin-top: 8px; }
   .err { color: var(--err); }
   .info { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 8px; }
   .info p { color: var(--muted); font-size: .9rem; margin: 0 0 10px; max-width: 70ch; }
