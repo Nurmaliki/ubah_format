@@ -6,8 +6,8 @@
 <title>Ubah Format File Gratis — Konversi PDF, Gambar, Audio, Video & Word</title>
 <meta name="description" content="Ubah format file gratis tanpa upload: gabung, pisah, kompres, crop, putar, watermark, proteksi PDF, konversi gambar, audio, video, dan Word ke PDF. 100% diproses di browser.">
 <link rel="canonical" href="https://ubahformat.vercel.app/">
-<meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1724" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="Ubah Format File">
 <meta name="keywords" content="ubah format file, konverter pdf online, gabung pdf, kompres pdf, pdf ke jpg, word ke pdf, konversi gambar, konversi audio, konversi video, tanpa upload">
@@ -83,41 +83,53 @@
 </script>
 <style>
   :root {
-    --bg: #0b0e14;
-    --card: #141924;
-    --line: #253044;
-    --text: #e6eaf2;
-    --muted: #8b97ad;
-    --accent: #5b8cff;
-    --accent-2: #7cffc4;
-    --glow: #16223a;
-    --input: #1b2231;
-    --active: rgba(91,140,255,.12);
-    --over: rgba(91,140,255,.06);
-    --ok-bg: rgba(124,255,196,.1);
-    --ok-line: rgba(124,255,196,.35);
-    --ok-bg-2: rgba(124,255,196,.16);
-    --err: #ff8b8b;
-    --btn-text: #06101f;
+    /* Palet resmi: Digital Blue · Navy · Mint · Sunny Yellow · Coral */
+    --blue: #1E88E5;
+    --blue-2: #2979FF;
+    --navy: #1B365D;
+    --navy-2: #162E44;
+    --mint: #26C6DA;
+    --mint-2: #48C9B0;
+    --yellow: #FFC107;
+    --coral: #FF6E40;
+
+    --bg: #0d1724;
+    --card: #16273a;
+    --line: #27405c;
+    --text: #eaf1f8;
+    --muted: #9db2c9;
+    --accent: #2979FF;
+    --accent-2: #48C9B0;
+    --glow: #16304a;
+    --input: #1d3147;
+    --active: rgba(41,121,255,.16);
+    --over: rgba(41,121,255,.08);
+    --ok-bg: rgba(72,201,176,.12);
+    --ok-line: rgba(72,201,176,.38);
+    --ok-bg-2: rgba(72,201,176,.2);
+    --err: #FF8A65;
+    --btn-text: #ffffff;
+    --logo-paper: #FFFFFF;
     color-scheme: dark;
   }
   :root[data-theme="light"] {
-    --bg: #f5f7fb;
-    --card: #ffffff;
-    --line: #dbe2ee;
-    --text: #0f172a;
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --line: #E0E6ED;
+    --text: #162E44;
     --muted: #5b6b85;
-    --accent: #2563eb;
-    --accent-2: #0f8f5b;
-    --glow: #e8efff;
-    --input: #ffffff;
-    --active: rgba(37,99,235,.09);
-    --over: rgba(37,99,235,.05);
-    --ok-bg: rgba(15,143,91,.08);
-    --ok-line: rgba(15,143,91,.3);
-    --ok-bg-2: rgba(15,143,91,.14);
-    --err: #c62828;
+    --accent: #1E88E5;
+    --accent-2: #26C6DA;
+    --glow: #e3f2fd;
+    --input: #FFFFFF;
+    --active: rgba(30,136,229,.1);
+    --over: rgba(30,136,229,.06);
+    --ok-bg: rgba(38,198,218,.1);
+    --ok-line: rgba(38,198,218,.4);
+    --ok-bg-2: rgba(38,198,218,.18);
+    --err: #E64A19;
     --btn-text: #ffffff;
+    --logo-paper: #FFFFFF;
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -260,9 +272,46 @@
   <header class="head">
     <div class="brand">
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
-        <path d="M20 24h22l-4-4M44 40H22l4 4" fill="none" stroke="var(--accent)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M14 12h20l8 8v32a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2Z" fill="none" stroke="var(--accent-2)" stroke-width="3" opacity=".5"/>
+        <!-- panah sirkulasi -->
+        <path d="M6 26a26 26 0 0 1 42-14" fill="none" stroke="#48C9B0" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M48 5l1 7-7-1" fill="none" stroke="#48C9B0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M58 40a26 26 0 0 1-42 14" fill="none" stroke="#FFC107" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M16 61l-1-7 7 1" fill="none" stroke="#FFC107" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- kartu file: DOC biru, PDF coral, JPG mint, MP4 kuning -->
+        <g stroke="#162E44" stroke-width="1.7">
+          <rect x="2" y="20" width="13" height="16" rx="3" fill="#1E88E5"/>
+          <rect x="49" y="20" width="13" height="16" rx="3" fill="#FF6E40"/>
+          <rect x="2" y="40" width="13" height="16" rx="3" fill="#26C6DA"/>
+          <rect x="49" y="40" width="13" height="16" rx="3" fill="#FFC107"/>
+        </g>
+        <g stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none">
+          <path d="M5.5 26h6M5.5 30h6"/>
+          <path d="M52.5 26h6M52.5 30h6"/>
+          <path d="M5.5 46h6M5.5 50h6"/>
+          <path d="M52.5 46h6M52.5 50h6"/>
+        </g>
+
+        <!-- karakter kertas -->
+        <path d="M19 17h19l7 7v27a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4Z" fill="var(--logo-paper)" stroke="#162E44" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M38 17v7h7" fill="none" stroke="#162E44" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- wajah: mata + kacamata -->
+        <circle cx="27.5" cy="31" r="3.2" fill="none" stroke="#162E44" stroke-width="2"/>
+        <circle cx="38.5" cy="31" r="3.2" fill="none" stroke="#162E44" stroke-width="2"/>
+        <path d="M30.7 31h4.6" stroke="#162E44" stroke-width="2"/>
+        <circle cx="27.5" cy="31" r="1.1" fill="#162E44"/>
+        <circle cx="38.5" cy="31" r="1.1" fill="#162E44"/>
+        <!-- senyum -->
+        <path d="M29 38q4 3 8 0" fill="none" stroke="#162E44" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- kertas di tangan: DOC biru & PDF coral -->
+        <rect x="15" y="40" width="9" height="11" rx="1.5" fill="#1E88E5" stroke="#162E44" stroke-width="1.5" transform="rotate(-8 19.5 45.5)"/>
+        <rect x="40" y="40" width="9" height="11" rx="1.5" fill="#FF6E40" stroke="#162E44" stroke-width="1.5" transform="rotate(8 44.5 45.5)"/>
+        <!-- sepatu -->
+        <path d="M23 52h5v-4h5l2 4h4a2 2 0 0 1 2 2v1H21v-1a2 2 0 0 1 2-2Z" fill="#FFC107" stroke="#162E44" stroke-width="1.6" stroke-linejoin="round"/>
+
+        <!-- bintang + tongkat ajaib -->
+        <path d="M56 5l1.1 2.4 2.4 1.1-2.4 1.1L56 12l-1.1-2.4L52.5 8.5l2.4-1.1Z" fill="#FFC107" stroke="#162E44" stroke-width=".7"/>
+        <path d="M9 57l5-5" stroke="#FF6E40" stroke-width="2.4" stroke-linecap="round"/>
       </svg>
       <div>
         <h1>Ubah Format File</h1>
