@@ -8,15 +8,17 @@ Konverter file 100% di browser (client-side). Tidak ada file yang diunggah ke se
 - **PDF**: → PNG per halaman
 - **Word (.docx)**: → TXT / HTML / PDF (teks, heading, daftar; gambar tidak ikut)
 - **Alat PDF**: editor PDF interaktif (tempel teks, gambar/tanda tangan, whiteout, coret, putar halaman,
-  zoom 50–150%, ketebalan coret, undo, susun · duplikat · hapus · sisip halaman), gabung, pisah per halaman, ambil halaman, hapus halaman, susun/duplikat halaman
+  zoom 50–150%, ketebalan coret, undo/redo, duplikat elemen, susun · duplikat · hapus · sisip halaman),
+  gabung, pisah per halaman / per N / jadi X file, ambil halaman, hapus halaman, susun/duplikat halaman
   (mis. `3,1,2` atau `1,1,2`), N-up 2/4 halaman per lembar (kertas A4/Letter/A3, lanskap atau potret,
   halaman landscape otomatis diputar,
   jarak Rapat/Sedang/Lega), booklet lipat (urutan cetak 2 sisi),
-  tanda tangan gambar di halaman, tambah teks bebas, sisipkan/buang halaman kosong, ekstrak gambar
+  tanda tangan gambar di halaman, tambah teks bebas (pilih warna), sisipkan/buang halaman kosong, ekstrak gambar
   jadi PNG, PDF → teks/Word,
-  putar 90/180/270°, nomor halaman, watermark teks,
+  putar 90/180/270°, nomor halaman (format & posisi), watermark teks (ukuran & opasitas),
   kompres (rasterisasi + pilih kualitas), crop margin, proteksi password, buka PDF berpassword,
   PDF → JPG, JPG/PNG → PDF
+- **Arsip**: bungkus beberapa berkas jadi ZIP, atau buka isi ZIP
 
 Semua library (pdf.js, pdf-lib, fflate) di-vendor di `vendor/` — aplikasi tetap berfungsi
 tanpa CDN/internet setelah halaman dimuat.

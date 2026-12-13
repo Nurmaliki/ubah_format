@@ -57,9 +57,10 @@ const ICONS = {
   gambar: '<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 19h16"/>',
   pdf2txt: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8"/><path d="M8 13h5"/><path d="M8 17h3"/>',
   editor: '<path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m14 6 4 4"/><path d="M14 20h6"/>',
+  zip: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v3"/><path d="M12 9v2"/><path d="M12 14v2"/><path d="M12 19h.01"/>',
 };
 
-const POS_OPTS = [['Kiri bawah', 'bl'], ['Kanan bawah', 'br'], ['Kiri atas', 'tl'], ['Kanan atas', 'tr']];
+const POS_OPTS = [['Kiri bawah', 'bl'], ['Kanan bawah', 'br'], ['Kiri atas', 'tl'], ['Kanan atas', 'tr'], ['Tengah', 'c']];
 /** Landscape sheet sizes in pt, keyed by the `paper` option value. */
 const PAPERS = { a4: [841.89, 595.28], letter: [792, 612], a3: [1190.55, 841.89] };
 const PAPER_OPTS = [['A4', 'a4'], ['Letter', 'letter'], ['A3', 'a3']];
@@ -67,25 +68,33 @@ const ORIENT_OPTS = [['Lanskap', 'l'], ['Potret', 'p']];
 const SIZES_SIGN = [['Kecil', '90'], ['Sedang', '140'], ['Besar', '200']];
 const SIZES_TEXT = [['Kecil', '12'], ['Sedang', '18'], ['Besar', '28']];
 
+/** Teks `teks`/editor color as "r,g,b" so a select can carry it. */
+const COLOR_OPTS = [['Merah', '0.85,0.13,0.11'], ['Hitam', '0,0,0'], ['Biru', '0.1,0.35,0.8'], ['Hijau', '0.05,0.55,0.3']];
+const SPLIT_MODES = [['Per halaman', 'page'], ['Per N halaman', 'chunk'], ['Jadi X file', 'count']];
+const NUM_FMT = [['1', 'n'], ['1 / 3', 'n/t'], ['- 1 -', 'dash'], ['Hal. 1', 'hal']];
+const NUM_POS = [['Kiri', 'l'], ['Tengah', 'c'], ['Kanan', 'r']];
+const WM_SIZE = [['Kecil', '36'], ['Sedang', '64'], ['Besar', '96']];
+const WM_OPACITY = [['Tipis', '0.15'], ['Sedang', '0.3'], ['Tebal', '0.5']];
+
 /** tool id → UI contract. `convert` auto-detects the file kind. `cat` = filter group. */
 const TOOLS = [
   { id: 'convert', cat: 'doc', label: 'Konversi file', hint: 'gambar · audio · video · word', accept: '', multi: false },
   { id: 'editor', cat: 'pdf', label: 'Editor PDF', hint: 'tempel · geser · susun', accept: PDF_T },
   { id: 'merge', cat: 'pdf', label: 'Gabung PDF', hint: '2+ PDF jadi 1', accept: PDF_T, multi: true },
-  { id: 'split', cat: 'pdf', label: 'Pisah PDF', hint: 'tiap halaman → file', accept: PDF_T, opts: [] },
+  { id: 'split', cat: 'pdf', label: 'Pisah PDF', hint: 'per halaman · per N · jadi X', accept: PDF_T, opts: [['mode', 'select', 'Mode', SPLIT_MODES], ['n', 'text', 'N / jumlah', 'mis. 2']] },
   { id: 'extract', cat: 'pdf', label: 'Ambil halaman', hint: 'range → PDF baru', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
   { id: 'remove', cat: 'pdf', label: 'Hapus halaman', hint: 'range dibuang', accept: PDF_T, opts: [['pages', 'text', 'Halaman', 'mis. 1-3,5']] },
   { id: 'urut', cat: 'pdf', label: 'Susun halaman', hint: 'geser · hapus · duplikat', accept: PDF_T, opts: [['order', 'text', 'Urutan', 'mis. 3,1,2']] },
   { id: 'nup', cat: 'pdf', label: 'N-up per lembar', hint: '2 / 4 halaman per lembar', accept: PDF_T, opts: [['n', 'select', 'Per lembar', ['2', '4']], ['paper', 'select', 'Kertas', PAPER_OPTS], ['orient', 'select', 'Orientasi', ORIENT_OPTS], ['pad', 'select', 'Jarak', [['Rapat', '8'], ['Sedang', '14'], ['Lega', '24']]]] },
   { id: 'booklet', cat: 'pdf', label: 'Booklet lipat', hint: 'urutan cetak 2 sisi', accept: PDF_T, opts: [['paper', 'select', 'Kertas', PAPER_OPTS], ['orient', 'select', 'Orientasi', ORIENT_OPTS]] },
   { id: 'tanda', cat: 'pdf', label: 'Tanda tangan', hint: 'gambar lalu tempel', accept: PDF_T, opts: [['hal', 'text', 'Halaman', 'kosong = terakhir'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Lebar (pt)', SIZES_SIGN]] },
-  { id: 'teks', cat: 'pdf', label: 'Tambah teks', hint: 'cap teks di halaman', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. DISETUJUI'], ['hal', 'text', 'Halaman', 'kosong = semua'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Ukuran', SIZES_TEXT]] },
+  { id: 'teks', cat: 'pdf', label: 'Tambah teks', hint: 'cap teks di halaman', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. DISETUJUI'], ['hal', 'text', 'Halaman', 'kosong = semua'], ['pos', 'select', 'Posisi', POS_OPTS], ['size', 'select', 'Ukuran', SIZES_TEXT], ['color', 'select', 'Warna', COLOR_OPTS]] },
   { id: 'kosong', cat: 'pdf', label: 'Halaman kosong', hint: 'sisip · buang kosong', accept: PDF_T, opts: [['mode', 'select', 'Aksi', [['Sisipkan kosong', 'add'], ['Buang halaman kosong', 'del']]], ['at', 'text', 'Setelah halaman', 'mis. 3 · kosong = akhir'], ['n', 'select', 'Jumlah', ['1', '2', '3']], ['size', 'select', 'Ukuran', [['Seukuran tetangga', 'same'], ['A4', 'a4']]]] },
   { id: 'gambar', cat: 'pdf', label: 'Ekstrak gambar', hint: 'tarik gambar → PNG', accept: PDF_T },
   { id: 'pdf2txt', cat: 'pdf', label: 'PDF → teks', hint: 'ke txt · word', accept: PDF_T, opts: [['fmt', 'select', 'Ke format', [['Teks (.txt)', 'txt'], ['Word (.docx)', 'docx']]]] },
   { id: 'rotate', cat: 'pdf', label: 'Putar PDF', hint: '90° / 180° / 270°', accept: PDF_T, opts: [['deg', 'select', 'Sudut', ['90', '180', '270']], ['pages', 'text', 'Halaman', 'kosong = semua']] },
-  { id: 'numbers', cat: 'pdf', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T },
-  { id: 'watermark', cat: 'pdf', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA']] },
+  { id: 'numbers', cat: 'pdf', label: 'Nomor halaman', hint: 'cap nomor di bawah', accept: PDF_T, opts: [['fmt', 'select', 'Format', NUM_FMT], ['pos', 'select', 'Posisi', NUM_POS], ['start', 'text', 'Mulai dari', 'mis. 1']] },
+  { id: 'watermark', cat: 'pdf', label: 'Watermark', hint: 'teks diagonal', accept: PDF_T, opts: [['text', 'text', 'Teks', 'mis. RAHASIA'], ['size', 'select', 'Ukuran', WM_SIZE], ['op', 'select', 'Opasitas', WM_OPACITY]] },
   { id: 'compress', cat: 'pdf', label: 'Kompres PDF', hint: 'perkecil ukuran', accept: PDF_T, opts: [['q', 'select', 'Kualitas', ['0.85', '0.7', '0.5', '0.35']]] },
   { id: 'crop', cat: 'pdf', label: 'Crop PDF', hint: 'potong margin', accept: PDF_T, opts: [['m', 'text', 'Margin (pt)', 'mis. 20']] },
   { id: 'protect', cat: 'pdf', label: 'Proteksi PDF', hint: 'password', accept: PDF_T, opts: [['pw', 'text', 'Password', 'wajib saat buka']] },
@@ -96,9 +105,10 @@ const TOOLS = [
   { id: 'audio', cat: 'av', label: 'Ubah audio', hint: '→ WAV', accept: 'audio/*' },
   { id: 'video', cat: 'av', label: 'Ubah video', hint: '→ webm / mp4', accept: 'video/*', opts: [['fmt', 'select', 'Ke format', TARGETS.video]] },
   { id: 'doc', cat: 'doc', label: 'Word → PDF/teks', hint: 'docx → txt · html · pdf', accept: '.docx', opts: [['fmt', 'select', 'Ke format', TARGETS.doc]] },
+  { id: 'zip', cat: 'file', label: 'Arsip ZIP', hint: 'bungkus · buka zip', accept: '', multi: true, opts: [['mode', 'select', 'Aksi', [['Bungkus jadi ZIP', 'zip'], ['Buka isi ZIP', 'unzip']]]] },
 ];
 
-const FILTERS = [['all', 'Semua'], ['pdf', 'PDF'], ['img', 'Gambar'], ['av', 'Audio & Video'], ['doc', 'Dokumen']];
+const FILTERS = [['all', 'Semua'], ['pdf', 'PDF'], ['img', 'Gambar'], ['av', 'Audio & Video'], ['doc', 'Dokumen'], ['file', 'Arsip']];
 
 let tool = TOOLS[0];
 let filter = 'all';
@@ -116,11 +126,12 @@ let edMode = 'select';
 let edSel = null;
 let edActive = 0;
 let edSeq = 0;
-let edScale = 0.7;
+let edScale = +localStorage.getItem('edScale') || 0.7;
 let edPageSize = [595.28, 841.89];
 let edHandlers = null;
 let edRepaint = null;
 let edRebuild = null;
+let edMark = null;
 let edToPdf = null;
 let edHist = [];
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -214,6 +225,7 @@ function resetUI() {
   edSel = null;
   edActive = 0;
   edHist = [];
+  edMark = null;
   opts.innerHTML = '';
   input.value = '';
   input.accept = tool.accept;
@@ -405,6 +417,27 @@ window.addEventListener('pointerup', () => {
   edRepaint?.();
 });
 
+/** Delete removes the selected element, Ctrl/Cmd+D duplicates it (module-level, editor-only). */
+function edKey(e) {
+  if (!edSel) return;
+  const a = document.activeElement;
+  if (a?.isContentEditable || a?.tagName === 'INPUT' || a?.tagName === 'SELECT') return;
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    edMark?.();
+    elements = elements.filter((x) => x !== edSel);
+    edSel = null;
+    edRepaint?.();
+  } else if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
+    e.preventDefault();
+    edMark?.();
+    const el = { ...edSel, points: edSel.points?.map((p) => [...p]), x: edSel.x + 12, y: edSel.y - 12, id: `el${++edSeq}` };
+    elements.push(el);
+    edSel = el;
+    edRepaint?.();
+  }
+}
+window.addEventListener('keydown', edKey);
+
 async function buildEditor(file) {
   const lib = await pdfjs();
   const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
@@ -447,12 +480,23 @@ async function buildEditor(file) {
   zoomSel.title = 'Zoom';
   for (const z of [0.5, 0.7, 1, 1.5]) zoomSel.append(new Option(`${z * 100}%`, String(z)));
   zoomSel.value = String(edScale);
-  zoomSel.onchange = () => { edScale = +zoomSel.value; paint(); };
+  zoomSel.onchange = () => { edScale = +zoomSel.value; localStorage.setItem('edScale', String(edScale)); paint(); };
 
   const undoBtn = document.createElement('button');
   undoBtn.type = 'button';
   undoBtn.textContent = '↶ Urungkan';
   undoBtn.onclick = () => undo();
+
+  const redoBtn = document.createElement('button');
+  redoBtn.type = 'button';
+  redoBtn.textContent = '↷ Ulangi';
+  redoBtn.onclick = () => redo();
+
+  const dupeBtn = document.createElement('button');
+  dupeBtn.type = 'button';
+  dupeBtn.textContent = '⧉ Ganda';
+  dupeBtn.title = 'Duplikat elemen (Ctrl+D)';
+  dupeBtn.onclick = () => dupe();
 
   const rotBtn = document.createElement('button');
   rotBtn.type = 'button';
@@ -525,32 +569,54 @@ async function buildEditor(file) {
     edSel = null;
     paintEls();
   };
-  bar.append(...Object.values(btns), del, sizeSel, inkSel, zoomSel, rotBtn, undoBtn, fileIn);
+  bar.append(...Object.values(btns), del, sizeSel, inkSel, zoomSel, rotBtn, undoBtn, redoBtn, dupeBtn, fileIn);
   box.append(bar, body, pad);
   opts.append(box);
 
   /** Snapshot the editor so `undo` can restore it. Shallow clone; ink point lists are copied. */
+  const snap = () => ({
+    epages: epages.map((p) => ({ ...p })),
+    elements: elements.map((e) => ({ ...e, points: e.points?.map((p) => [...p]) })),
+  });
+  let edFut = [];
   const mark = () => {
-    edHist.push({
-      epages: epages.map((p) => ({ ...p })),
-      elements: elements.map((e) => ({ ...e, points: e.points?.map((p) => [...p]) })),
-    });
+    edHist.push(snap());
     if (edHist.length > 50) edHist.shift();
+    edFut = [];
   };
   const undo = () => {
     const s = edHist.pop();
     if (!s) return;
+    edFut.push(snap());
     epages = s.epages;
     elements = s.elements;
     edSel = null;
     edActive = clamp(edActive, 0, epages.length - 1);
     paint();
   };
+  const redo = () => {
+    const s = edFut.pop();
+    if (!s) return;
+    edHist.push(snap());
+    epages = s.epages;
+    elements = s.elements;
+    edSel = null;
+    edActive = clamp(edActive, 0, epages.length - 1);
+    paint();
+  };
+  const dupe = () => {
+    if (!edSel) return;
+    mark();
+    addTo({ ...edSel, points: edSel.points?.map((p) => [...p]), x: edSel.x + 12, y: edSel.y - 12 });
+  };
+  edMark = mark;
 
   const sync = () => {
     for (const [mode, b] of Object.entries(btns)) b.classList.toggle('on', mode === edMode);
     del.disabled = !edSel;
     undoBtn.disabled = !edHist.length;
+    redoBtn.disabled = !edFut.length;
+    dupeBtn.disabled = !edSel;
     rotBtn.disabled = !epages[edActive];
     layer.classList.toggle('draw', edMode !== 'select');
   };
@@ -944,6 +1010,8 @@ function chooseFiles(list) {
   } else if (tool.id === 'tanda') {
     go.onclick = () => run(() => pdfTool('tanda', picked, read));
     buildSignPad();
+  } else if (tool.id === 'zip') {
+    go.onclick = () => run(() => archive(read.mode()));
   } else {
     go.onclick = () => run(() => pdfTool(tool.id, picked, read));
   }
@@ -1201,12 +1269,13 @@ async function pdfTool(id, files, read) {
     const font = await src.embedFont(StandardFonts.Helvetica);
     const size = +(read.size?.() ?? 18);
     const pos = read.pos?.() ?? 'bl';
+    const col = (read.color?.() ?? '0.85,0.13,0.11').split(',').map(Number);
     const list = read.hal() ? [pagePick(total, read.hal())] : [...Array(total).keys()];
     for (const i of list) {
       const p = src.getPage(i);
       const { width: W, height: H } = p.getSize();
       const { x, y } = cornerXY(font.widthOfTextAtSize(txt, size), font.heightAtSize(size), W, H, pos);
-      p.drawText(txt, { x, y, size, font, color: rgb(0.85, 0.13, 0.11) });
+      p.drawText(txt, { x, y, size, font, color: rgb(...col) });
     }
     return { name: `${first}-teks.pdf`, blob: await savePdf(src) };
   }
@@ -1264,11 +1333,24 @@ async function pdfTool(id, files, read) {
   }
 
   if (id === 'split') {
+    const mode = read.mode?.() ?? 'page';
+    const nRaw = Math.max(1, parseInt(read.n?.() ?? '1', 10) || 1);
+    let groups;
+    if (mode === 'chunk') {
+      groups = [];
+      for (let i = 0; i < total; i += nRaw) groups.push([...Array(Math.min(nRaw, total - i)).keys()].map((k) => i + k));
+    } else if (mode === 'count') {
+      const per = Math.ceil(total / Math.min(nRaw, total));
+      groups = [];
+      for (let i = 0; i < total; i += per) groups.push([...Array(Math.min(per, total - i)).keys()].map((k) => i + k));
+    } else {
+      groups = [...Array(total).keys()].map((i) => [i]);
+    }
     const links = [];
-    for (const i of [...Array(total).keys()]) {
+    for (let g = 0; g < groups.length; g++) {
       const doc = await PDFDocument.create();
-      (await doc.copyPages(src, [i])).forEach((p) => doc.addPage(p));
-      links.push({ name: `${first}-hal${i + 1}.pdf`, blob: await savePdf(doc) });
+      (await doc.copyPages(src, groups[g])).forEach((p) => doc.addPage(p));
+      links.push({ name: `${first}-${mode === 'page' ? `hal${groups[g][0] + 1}` : g + 1}.pdf`, blob: await savePdf(doc) });
     }
     return { links };
   }
@@ -1315,9 +1397,16 @@ async function pdfTool(id, files, read) {
 
   if (id === 'numbers') {
     const font = await src.embedFont(StandardFonts.Helvetica);
+    const fmt = read.fmt?.() ?? 'n';
+    const pos = read.pos?.() ?? 'c';
+    const start = Math.max(0, parseInt(read.start?.() ?? '1', 10) || 1);
     src.getPages().forEach((p, i) => {
+      const num = i + start;
+      const label = fmt === 'n/t' ? `${num} / ${total}` : fmt === 'dash' ? `- ${num} -` : fmt === 'hal' ? `Hal. ${num}` : String(num);
       const { width } = p.getSize();
-      p.drawText(String(i + 1), { x: width / 2 - 4, y: 18, size: 11, font, color: rgb(0, 0, 0) });
+      const w = font.widthOfTextAtSize(label, 11);
+      const x = pos === 'l' ? 36 : pos === 'r' ? width - w - 36 : (width - w) / 2;
+      p.drawText(label, { x, y: 18, size: 11, font, color: rgb(0, 0, 0) });
     });
     return { name: `${first}-nomor.pdf`, blob: await savePdf(src) };
   }
@@ -1329,14 +1418,31 @@ async function pdfTool(id, files, read) {
     src.getPages().forEach((p) => {
       const { width, height } = p.getSize();
       p.drawText(text, {
-        x: width * 0.12, y: height * 0.45, size: Math.max(24, Math.min(width, height) / 9),
-        font, color: rgb(0.55, 0.55, 0.6), opacity: 0.32, rotate: degrees(35),
+        x: width * 0.12, y: height * 0.45, size: +(read.size?.() ?? 64),
+        font, color: rgb(0.55, 0.55, 0.6), opacity: +(read.op?.() ?? 0.3), rotate: degrees(35),
       });
     });
     return { name: `${first}-watermark.pdf`, blob: await savePdf(src) };
   }
 
   throw new Error('Alat tidak dikenal');
+}
+
+// ---------- zip archive ----------
+/** Bundle files into one ZIP, or unpack a ZIP into its entries (fflate, no deps). */
+async function archive(mode) {
+  const { zipSync, unzipSync } = await import('./vendor/fflate.mjs');
+  if (mode === 'unzip') {
+    const f = picked[0];
+    if (!/\.zip$/i.test(f.name)) throw new Error('Pilih berkas .zip');
+    const entries = Object.entries(unzipSync(new Uint8Array(await f.arrayBuffer()))).filter(([, d]) => d.length);
+    if (!entries.length) throw new Error('ZIP kosong');
+    return { links: entries.map(([name, data]) => ({ name: name.split('/').pop() || name, blob: new Blob([data]) })) };
+  }
+  if (!picked.length) throw new Error('Pilih minimal 1 berkas');
+  const files = {};
+  for (const f of picked) files[f.name] = new Uint8Array(await f.arrayBuffer());
+  return { name: 'arsip.zip', blob: new Blob([zipSync(files)], { type: 'application/zip' }) };
 }
 
 // ---------- images → one PDF ----------
@@ -1413,6 +1519,7 @@ async function gridPdf(src, sheets, pad = 14, paper = 'a4', orient = 'l') {
 /** Rebuild a PDF from raster page images (each image = one page at its pixel size). */
 /** Bottom-left origin: place a w×h stamp at a corner of a W×H page. */
 function cornerXY(w, h, W, H, pos, m = 36) {
+  if (pos === 'c') return { x: (W - w) / 2, y: (H - h) / 2 };
   return { x: pos.endsWith('l') ? m : W - w - m, y: pos.startsWith('t') ? H - h - m : m };
 }
 
