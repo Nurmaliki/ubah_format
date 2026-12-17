@@ -197,7 +197,7 @@ function buildTools() {
         c.setAttribute('aria-pressed', String(c === b));
       });
       resetUI();
-      focusDrop();
+      input.click();
     };
     grid.append(b);
   }
