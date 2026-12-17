@@ -108,37 +108,42 @@
   <div class="tools" id="tools"></div>
 
   <div class="hero">
-  <div class="card">
-    <label id="drop" for="file" role="button" tabindex="0">
-      <input id="file" type="file" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-      <strong id="dropTitle">Pilih file</strong>
-      <span id="dropHint">atau tarik &amp; lepas ke sini</span>
-      <span class="formats" id="formats"></span>
-      <span class="privacy">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-        Diproses lokal di browser — file tidak diunggah
-      </span>
-    </label>
-
-    <section id="panel" hidden>
-      <div class="row">
-        <span id="fname"></span>
-        <span id="fsize" class="muted"></span>
-      </div>
-      <div class="row" id="opts"></div>
-      <div class="row">
-        <button id="go">Jalankan</button>
-      </div>
-      <p id="status" class="muted" role="status"></p>
-      <div id="result"></div>
-    </section>
-  </div>
-
   <aside class="mascot">
     <iframe src="/maskot.html" title="Maskot 3D Ubah Format File" loading="lazy" allow="fullscreen"></iframe>
   </aside>
   </div>
+
+  <dialog id="upload" class="upload" aria-labelledby="dropTitle">
+    <div class="card">
+      <button type="button" class="dialog-close" id="uploadClose" aria-label="Tutup jendela">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+      <label id="drop" for="file" role="button" tabindex="0">
+        <input id="file" type="file" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <strong id="dropTitle">Pilih file</strong>
+        <span id="dropHint">atau tarik &amp; lepas ke sini</span>
+        <span class="formats" id="formats"></span>
+        <span class="privacy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          Diproses lokal di browser — file tidak diunggah
+        </span>
+      </label>
+
+      <section id="panel" hidden>
+        <div class="row">
+          <span id="fname"></span>
+          <span id="fsize" class="muted"></span>
+        </div>
+        <div class="row" id="opts"></div>
+        <div class="row">
+          <button id="go">Jalankan</button>
+        </div>
+        <p id="status" class="muted" role="status"></p>
+        <div id="result"></div>
+      </section>
+    </div>
+  </dialog>
 
   <footer>Privasi terjaga: tanpa upload, tanpa akun, tanpa batas ukuran praktis.</footer>
 </main>

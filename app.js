@@ -5,6 +5,7 @@ const drop = $('drop'), input = $('file'), panel = $('panel');
 const dropTitle = $('dropTitle'), dropHint = $('dropHint');
 const fname = $('fname'), fsize = $('fsize'), opts = $('opts');
 const go = $('go'), status = $('status'), result = $('result');
+const upload = $('upload'), uploadClose = $('uploadClose');
 
 /** Convert targets per detected kind. */
 const TARGETS = {
@@ -174,7 +175,6 @@ function buildFilters() {
       if (filter !== 'all' && tool.cat !== filter) tool = TOOLS.find((t) => t.cat === filter);
       buildTools();
       resetUI();
-      focusDrop();
     };
     box.append(b);
   }
@@ -197,7 +197,7 @@ function buildTools() {
         c.setAttribute('aria-pressed', String(c === b));
       });
       resetUI();
-      input.click();
+      openUpload();
     };
     grid.append(b);
   }
@@ -243,10 +243,10 @@ function resetUI() {
   setStatus('');
 }
 
-/** Setelah memilih alat, arahkan fokus ke area unggah agar file bisa langsung dipilih. */
-function focusDrop() {
+/** Buka popup form unggah untuk alat yang aktif. */
+function openUpload() {
+  if (!upload.open) upload.showModal();
   drop.focus();
-  drop.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 // Aktifkan area unggah dengan keyboard karena kini bisa difokuskan.
@@ -1996,6 +1996,7 @@ buildFilters();
 buildTools();
 resetUI();
 drop.onclick = null;
+uploadClose.onclick = () => upload.close();
 input.onchange = (e) => chooseFiles(e.target.files);
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
