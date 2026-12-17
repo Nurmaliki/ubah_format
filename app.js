@@ -5,7 +5,7 @@ const drop = $('drop'), input = $('file'), panel = $('panel');
 const dropTitle = $('dropTitle'), dropHint = $('dropHint');
 const fname = $('fname'), fsize = $('fsize'), opts = $('opts');
 const go = $('go'), status = $('status'), result = $('result');
-const upload = $('upload'), uploadClose = $('uploadClose');
+const upload = $('upload'), uploadClose = $('uploadClose'), uploadExit = $('uploadExit');
 
 /** Convert targets per detected kind. */
 const TARGETS = {
@@ -245,6 +245,7 @@ function resetUI() {
 
 /** Buka popup form unggah untuk alat yang aktif. */
 function openUpload() {
+  upload.classList.toggle('full', tool.id === 'editor');
   if (!upload.open) upload.showModal();
   drop.focus();
 }
@@ -1996,7 +1997,7 @@ buildFilters();
 buildTools();
 resetUI();
 drop.onclick = null;
-uploadClose.onclick = () => upload.close();
+[uploadClose, uploadExit].forEach((b) => { b.onclick = () => upload.close(); });
 input.onchange = (e) => chooseFiles(e.target.files);
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
