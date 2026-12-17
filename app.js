@@ -174,6 +174,7 @@ function buildFilters() {
       if (filter !== 'all' && tool.cat !== filter) tool = TOOLS.find((t) => t.cat === filter);
       buildTools();
       resetUI();
+      focusDrop();
     };
     box.append(b);
   }
@@ -196,6 +197,7 @@ function buildTools() {
         c.setAttribute('aria-pressed', String(c === b));
       });
       resetUI();
+      focusDrop();
     };
     grid.append(b);
   }
@@ -240,6 +242,20 @@ function resetUI() {
   go.disabled = false;
   setStatus('');
 }
+
+/** Setelah memilih alat, arahkan fokus ke area unggah agar file bisa langsung dipilih. */
+function focusDrop() {
+  drop.focus();
+  drop.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// Aktifkan area unggah dengan keyboard karena kini bisa difokuskan.
+drop.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    input.click();
+  }
+});
 
 /** Render per-tool option inputs; returns a reader for their values. */
 function renderOpts() {
