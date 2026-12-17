@@ -5,7 +5,7 @@ const drop = $('drop'), input = $('file'), panel = $('panel');
 const dropTitle = $('dropTitle'), dropHint = $('dropHint');
 const fname = $('fname'), fsize = $('fsize'), opts = $('opts');
 const go = $('go'), status = $('status'), result = $('result');
-const upload = $('upload'), uploadClose = $('uploadClose'), uploadExit = $('uploadExit');
+const upload = $('upload'), uploadClose = $('uploadClose'), uploadExit = $('uploadExit'), changeFile = $('changeFile');
 
 /** Convert targets per detected kind. */
 const TARGETS = {
@@ -238,6 +238,8 @@ function resetUI() {
   dropHint.textContent = tool.multi ? 'tarik & lepas beberapa file sekaligus' : 'satu file, diproses di perangkat Anda';
   $('formats').textContent = acceptLabel() ? `Format didukung: ${acceptLabel()}` : '';
   panel.hidden = true;
+  drop.hidden = false;
+  changeFile.hidden = true;
   result.innerHTML = '';
   go.disabled = false;
   setStatus('');
@@ -1104,6 +1106,8 @@ function chooseFiles(list) {
     go.onclick = () => run(() => pdfTool('urut', picked, read));
     buildOrderEditor(picked[0]).catch((e) => setStatus(`Pratinjau gagal: ${e.message || e}`, true));
   } else if (tool.id === 'editor') {
+    drop.hidden = true;
+    changeFile.hidden = false;
     go.onclick = () => run(() => exportEditor(picked[0]));
     buildEditor(picked[0]).catch((e) => setStatus(`Editor gagal dibuka: ${e.message || e}`, true));
   } else if (tool.id === 'tanda') {
@@ -1998,6 +2002,7 @@ buildTools();
 resetUI();
 drop.onclick = null;
 [uploadClose, uploadExit].forEach((b) => { b.onclick = () => upload.close(); });
+changeFile.onclick = () => { input.value = ''; input.click(); };
 input.onchange = (e) => chooseFiles(e.target.files);
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');

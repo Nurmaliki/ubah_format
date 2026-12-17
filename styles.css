@@ -235,6 +235,8 @@ dialog.upload.full .card { height: 100%; border-radius: 0; }
 .dialog-close svg { width: 16px; height: 16px; }
 .dialog-exit { margin-top: 12px; background: var(--input); color: var(--muted); border: 1px solid var(--line); }
 .dialog-exit:hover { color: var(--text); border-color: var(--accent); }
+.change-file { margin-top: 0; }
+.change-file[hidden] { display: none; }
 @media (max-width: 860px) {
   .mascot { position: static; }
   .mascot iframe { height: 300px; }
