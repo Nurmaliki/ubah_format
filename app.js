@@ -247,7 +247,7 @@ function resetUI() {
 
 /** Buka popup form unggah untuk alat yang aktif. */
 function openUpload() {
-  upload.classList.toggle('full', tool.id === 'editor');
+  upload.classList.toggle('full', tool.id === 'editor' || tool.id === 'merge');
   if (!upload.open) upload.showModal();
   drop.focus();
 }
@@ -359,6 +359,93 @@ async function buildOrderEditor(file) {
   });
 
   order = blobs.map((_, i) => ({ src: i, id: `p${i}` }));
+  paint();
+}
+
+// ---------- merge order editor (tool `merge`) ----------
+/** First-page thumbnails per picked PDF; drag or ◀/▶ to reorder. Reorders `picked` in place. */
+async function buildMergeEditor(files) {
+  const box = document.createElement('div');
+  box.className = 'pages';
+  opts.append(box);
+
+  const lib = await pdfjs();
+  const items = [];
+  for (const file of files) {
+    const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const page = await doc.getPage(1);
+    const vp = page.getViewport({ scale: 0.5 });
+    const c = document.createElement('canvas');
+    c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.6));
+    items.push({ file, url: URL.createObjectURL(blob), id: `m${items.length}` });
+  }
+
+  const sync = () => {
+    picked.length = 0;
+    items.forEach((it) => picked.push(it.file));
+  };
+
+  const paint = () => {
+    box.innerHTML = '';
+    items.forEach((it, i) => {
+      const fig = document.createElement('figure');
+      fig.className = 'page-thumb';
+      fig.draggable = true;
+      fig.dataset.id = it.id;
+
+      const img = document.createElement('img');
+      img.src = it.url;
+      img.alt = it.file.name;
+
+      const cap = document.createElement('figcaption');
+      cap.textContent = `${i + 1}. ${it.file.name}`;
+      cap.title = it.file.name;
+
+      const row = document.createElement('div');
+      row.className = 'thumb-btns';
+      for (const [label, title, to] of [['◀', 'Geser kiri', i - 1], ['▶', 'Geser kanan', i + 1]]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.title = title;
+        b.disabled = to < 0 || to >= items.length;
+        b.onclick = (e) => {
+          e.stopPropagation();
+          if (to < 0 || to >= items.length) return;
+          const [x] = items.splice(i, 1);
+          items.splice(to, 0, x);
+          sync();
+          paint();
+        };
+        row.append(b);
+      }
+
+      fig.append(img, cap, row);
+      box.append(fig);
+    });
+  };
+
+  box.addEventListener('dragstart', (e) => {
+    const fig = e.target.closest?.('.page-thumb');
+    if (fig) dragging = fig.dataset.id;
+  });
+  box.addEventListener('dragover', (e) => e.preventDefault());
+  box.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const fig = e.target.closest?.('.page-thumb');
+    if (!dragging || !fig || fig.dataset.id === dragging) return;
+    const from = items.findIndex((o) => o.id === dragging);
+    const at = items.findIndex((o) => o.id === fig.dataset.id);
+    dragging = null;
+    if (from < 0 || at < 0) return;
+    const [x] = items.splice(from, 1);
+    items.splice(at, 0, x);
+    sync();
+    paint();
+  });
+
   paint();
 }
 
@@ -1102,6 +1189,9 @@ function chooseFiles(list) {
   } else if (['video', 'audio', 'doc'].includes(tool.id)) {
     const kind = tool.id;
     go.onclick = () => run(() => convertOne(picked[0], kind, read.fmt?.() ?? TARGETS[kind][0]));
+  } else if (tool.id === 'merge') {
+    go.onclick = () => run(() => pdfTool('merge', picked, read));
+    buildMergeEditor(picked).catch((e) => setStatus(`Pratinjau gagal: ${e.message || e}`, true));
   } else if (tool.id === 'urut') {
     go.onclick = () => run(() => pdfTool('urut', picked, read));
     buildOrderEditor(picked[0]).catch((e) => setStatus(`Pratinjau gagal: ${e.message || e}`, true));
